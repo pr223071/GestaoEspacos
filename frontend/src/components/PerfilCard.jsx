@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
-import { mascaraCpf, mascaraTelefone, soNumeros } from "../utils/mascaras";
+import { mascaraCpf, mascaraTelefone, soNumeros, cpfValido } from "../utils/mascaras";
 import "../css/perfil.css";
 
 const API_URL = "http://localhost:3080";
@@ -85,10 +85,12 @@ function PerfilCard({ onFechar, onAtualizado }) {
     e.preventDefault();
     setErro("");
 
-    if (soNumeros(form.cpf).length !== 11) return setErro("CPF inválido: deve ter 11 números");
+    // paulo: confere os digitos do cpf (antes so via se tinha 11 numeros)
+    if (!cpfValido(form.cpf)) return setErro("CPF inválido: confira os números");
     const tel = soNumeros(form.phone).length;
     if (tel !== 10 && tel !== 11) return setErro("Telefone inválido: informe o DDD + número");
-    if (form.password && form.password.length < 6) return setErro("A nova senha deve ter pelo menos 6 caracteres");
+    // paulo: minimo de 4 caracteres, igual no cadastro, na tela de usuarios e no back
+    if (form.password && form.password.length < 4) return setErro("A nova senha deve ter pelo menos 4 caracteres");
     if (form.password && !form.senha_atual) return setErro("Informe a senha atual para trocar a senha");
 
     const corpo = {

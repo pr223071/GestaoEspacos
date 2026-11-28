@@ -119,3 +119,18 @@ o banco cria uma notificaçao sozinho quando a reserva é criada, aprovada, recu
 obs: o **.env.email nao vai pro git** (ta no .gitignore) pq tem senha. cada um cria o seu
 obs 2: os usuarios de exemplo do banco tem e-mail inventado, entao pra testar de verdade cria uma conta com o seu e-mail
 obs 3: whatsapp/telegram ficam so na fila, nao tem integraçao (precisaria de conta paga/bot)
+
+---
+
+### cadastro de empresa (pessoa jurídica)
+
+- na tela de **Cadastro** tem 2 botoes: **Pessoa física** e **Empresa**
+- escolhendo **Empresa** aparecem: razão social, nome fantasia (opcional), CNPJ, responsável legal, CPF do responsável, e-mail, telefone e senha
+- o sistema cria a empresa e a conta de login do responsável ligada a ela (entra com o e-mail e a senha que cadastrou)
+- CNPJ e CPF sao conferidos pelos digitos verificadores (numero inventado da erro). pra testar da pra usar o CNPJ `11.222.333/0001-81` e o CPF `529.982.247-25`
+- senha: minimo de 4 caracteres (em todo o sistema)
+
+### cadastro de salas com horários
+
+- em **Salas** (funcionario/adm) agora tem a caixa **Horários de funcionamento**: marca os dias e o horario que abre e fecha
+- vem marcado de segunda a sexta, 08h as 18h. a sala ja nasce reservavel nesses horarios

@@ -369,15 +369,16 @@ router.get("/:id", async function (req, res) {
  *               $ref: '#/components/schemas/Erro'
  */
 router.post("/", async function (req, res) {
-    const { space_id, start_datetime, end_datetime, reason, created_by } = req.body;
+    const { space_id, start_datetime, end_datetime, reason } = req.body;
 
-    // monta os dados ja convertidos; created_by e opcional (null se nao vier)
+    // monta os dados ja convertidos
     const dados = {
         space_id: Number(space_id),
         start_datetime,
         end_datetime,
         reason,
-        created_by: created_by !== undefined && created_by !== null ? Number(created_by) : null
+        // paulo: quem criou agora vem do login (token), nao do corpo; assim ninguem cria bloqueio no nome de outro
+        created_by: Number(req.usuario?.id) || null
     };
 
     // 1) valida o formato; se tiver problema, ja responde 400 e para aqui
@@ -460,7 +461,7 @@ router.put("/:id", async function (req, res) {
         if (atual.rows.length === 0) return res.status(404).json({ erro: "Bloqueio não encontrado" });
 
         const bloqueio = atual.rows[0];
-        const { space_id, start_datetime, end_datetime, reason, created_by } = req.body;
+        const { space_id, start_datetime, end_datetime, reason } = req.body;
 
         // para cada campo: se veio no corpo (!== undefined) usa o novo, senao mantem o atual
         const dados = {
@@ -468,7 +469,8 @@ router.put("/:id", async function (req, res) {
             start_datetime: start_datetime !== undefined ? start_datetime : bloqueio.start_datetime,
             end_datetime: end_datetime !== undefined ? end_datetime : bloqueio.end_datetime,
             reason: reason !== undefined ? reason : bloqueio.reason,
-            created_by: created_by !== undefined ? (created_by === null ? null : Number(created_by)) : bloqueio.created_by
+            // paulo: editar nao troca quem criou o bloqueio (fica o original)
+            created_by: bloqueio.created_by
         };
 
         const problema = validar(dados);

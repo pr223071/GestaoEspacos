@@ -25,7 +25,18 @@ export function mascaraTelefone(valor) {
   return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
 }
 
+// paulo: mascara do cnpj pro cadastro de empresa: "11222333000181" -> "11.222.333/0001-81"
+export function mascaraCnpj(valor) {
+  const n = soNumeros(valor).slice(0, 14);
+  return n
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2');
+}
+
 // mesma conta do backend (digitos verificadores), para avisar antes de enviar
+// paulo: agora ela é usada no cadastro e no perfil (antes ninguem chamava)
 export function cpfValido(valor) {
   const cpf = soNumeros(valor);
   if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;

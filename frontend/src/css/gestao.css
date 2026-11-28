@@ -503,3 +503,44 @@
   color: var(--texto-suave);
   font-size: 12px;
 }
+
+/* ===== HORÁRIOS NO CADASTRO DE SALAS (paulo) ===== */
+/* caixa com os 7 dias, cada linha: [x] dia  |  abre  até  fecha */
+.gestao-horarios {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  gap: 6px;
+}
+
+.gestao-horarios legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.gestao-horario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.gestao-horario.fechado {
+  opacity: 0.6;
+}
+
+/* nome do dia com o checkbox, largura fixa pra os horarios ficarem alinhados */
+.gestao-horarios .gestao-horario-dia {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 110px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.gestao-horario input[type="time"] {
+  width: 120px;
+}

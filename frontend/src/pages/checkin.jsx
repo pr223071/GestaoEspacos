@@ -206,7 +206,7 @@ function Checkin() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
-        // salva quem validou
+        // quem validou: o back agora pega isso do token (login) por segurança, esse valor aqui ele ignora
         body: JSON.stringify({ validated_by: usuario.id }),
       });
 

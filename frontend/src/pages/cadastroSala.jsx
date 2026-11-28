@@ -39,6 +39,16 @@ const FORM_VAZIO = {
   terms_of_use: '', // regras de uso que o cliente ve na hora de reservar
 };
 
+// horarios de funcionamento da sala, um por dia da semana (0 = domingo ... 6 = sabado, igual no banco)
+// antes a sala nascia sem horario nenhum e ai ninguem conseguia reservar ate o adm editar em "Espaços"
+// agora ja cadastro junto. vem marcado de segunda a sexta, das 08h as 18h
+const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const HORARIOS_PADRAO = DIAS.map((_, dia) => ({
+  ativo: dia >= 1 && dia <= 5, // seg a sex marcado
+  inicio: '08:00',
+  fim: '18:00',
+}));
+
 // tela do funcionario pra cadastrar sala e ver as que ja tem
 function CadastroSala() {
   const navigate = useNavigate();
@@ -48,6 +58,7 @@ function CadastroSala() {
 
   // deixei o form todo num objeto so, cada input muda o seu campo
   const [form, setForm] = useState(FORM_VAZIO);
+  const [horarios, setHorarios] = useState(HORARIOS_PADRAO); // os 7 dias da semana
   const [salvando, setSalvando] = useState(false); // trava o botao enquanto salva
   const [erro, setErro] = useState(''); // aviso vermelho
   const [mensagem, setMensagem] = useState(''); // aviso verde
@@ -96,11 +107,32 @@ function CadastroSala() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+  // muda um campo de um dia (ativo, inicio ou fim)
+  // ex: mudarHorario(1, 'fim', '17:00') -> segunda passa a fechar as 17h
+  function mudarHorario(dia, campo, valor) {
+    setHorarios((lista) => lista.map((h, i) => (i === dia ? { ...h, [campo]: valor } : h)));
+  }
+
   // quando clica em "cadastrar sala"
   async function handleSubmit(e) {
     e.preventDefault(); // nao deixa a pagina recarregar (padrao do form)
     setErro('');
     setMensagem('');
+
+    // confere os horarios antes de mandar: pelo menos 1 dia e o fim depois do inicio
+    const diasAtivos = horarios
+      .map((h, dia) => ({ ...h, dia }))
+      .filter((h) => h.ativo);
+    if (diasAtivos.length === 0) {
+      setErro('Marque pelo menos um dia de funcionamento.');
+      return;
+    }
+    const errado = diasAtivos.find((h) => !h.inicio || !h.fim || h.inicio >= h.fim);
+    if (errado) {
+      setErro(`${DIAS[errado.dia]}: o horário de fim tem que ser depois do início.`);
+      return;
+    }
+
     setSalvando(true);
 
     try {
@@ -142,8 +174,31 @@ function CadastroSala() {
 
       // deu certo: coloca a sala nova na tabela sem precisar buscar tudo de novo
       setSalas((lista) => [...lista, dados]);
-      setMensagem(`Sala "${dados.name}" cadastrada.`);
+
+      // agora grava os horarios da sala que acabou de nascer (PUT /spaces/:id/availability)
+      const respHorarios = await fetch(`${API_URL}/spaces/${dados.id}/availability`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify({
+          availability: diasAtivos.map((h) => ({
+            day_of_week: h.dia,
+            start_time: h.inicio,
+            end_time: h.fim,
+            is_external_allowed: true, // cliente de fora pode reservar (igual o padrao da tela de espaços)
+          })),
+        }),
+      });
+      if (!respHorarios.ok) {
+        const erroHorarios = await respHorarios.json().catch(() => ({}));
+        setErro(`A sala foi criada, mas os horários não foram salvos: ${erroHorarios.erro || 'erro desconhecido'}. Ajuste em "Espaços" → Editar.`);
+      } else {
+        setMensagem(`Sala "${dados.name}" cadastrada com ${diasAtivos.length} dia(s) de funcionamento.`);
+      }
       setForm(FORM_VAZIO); // limpa o form pra cadastrar outra
+      setHorarios(HORARIOS_PADRAO);
     } catch {
       setErro('Não foi possível conectar ao servidor');
     } finally {
@@ -222,6 +277,29 @@ function CadastroSala() {
             <label htmlFor="terms_of_use">Termos de uso</label>
             <textarea id="terms_of_use" name="terms_of_use" value={form.terms_of_use} onChange={mudarCampo} />
           </div>
+
+          {/* horarios de funcionamento: marca o dia e escolhe a hora que abre e fecha
+              o cliente so consegue reservar dentro desses horarios (o banco confere) */}
+          <fieldset className="gestao-campo inteiro gestao-horarios">
+            <legend>Horários de funcionamento *</legend>
+            {horarios.map((h, dia) => (
+              <div key={DIAS[dia]} className={h.ativo ? 'gestao-horario' : 'gestao-horario fechado'}>
+                <label className="gestao-horario-dia">
+                  <input type="checkbox" checked={h.ativo} onChange={(e) => mudarHorario(dia, 'ativo', e.target.checked)} />
+                  {DIAS[dia]}
+                </label>
+                {h.ativo ? (
+                  <>
+                    <input type="time" aria-label={`${DIAS[dia]} abre às`} value={h.inicio} onChange={(e) => mudarHorario(dia, 'inicio', e.target.value)} />
+                    <span>até</span>
+                    <input type="time" aria-label={`${DIAS[dia]} fecha às`} value={h.fim} onChange={(e) => mudarHorario(dia, 'fim', e.target.value)} />
+                  </>
+                ) : (
+                  <span className="suave">Fechado</span>
+                )}
+              </div>
+            ))}
+          </fieldset>
 
           <div className="gestao-form-rodape">
             <button type="submit" className="gestao-botao" disabled={salvando}>

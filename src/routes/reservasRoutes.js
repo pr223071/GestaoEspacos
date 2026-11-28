@@ -37,6 +37,18 @@ function erroBanco(res, err) {
     return res.status(500).json({ erro: 'Erro interno ao acessar as reservas.' });
 }
 
+// paulo: quem pode ver as reservas
+// antes qualquer um logado via a lista de todo mundo (com nome dos clientes) chamando a api direto
+// agora as listas gerais sao so da recepçao/adm e o cliente so ve as reservas dele
+const ehEquipe = (req) => req.usuario?.role === 'ADMIN' || req.usuario?.role === 'RECEPTION';
+
+// usado nas rotas de lista geral: se nao for equipe ja responde 403 e devolve false
+function soEquipe(req, res) {
+    if (ehEquipe(req)) return true;
+    res.status(403).json({ erro: 'Só a recepção ou o gestor podem ver as reservas de todos.' });
+    return false;
+}
+
 function validarPeriodo(inicio, fim) {
     const d1 = new Date(inicio);
     const d2 = new Date(fim);
@@ -98,6 +110,7 @@ function validarPeriodo(inicio, fim) {
  *         description: Lista de reservas
  */
 router.get('/', async (req, res) => {
+    if (!soEquipe(req, res)) return; // paulo: lista de todo mundo é so da equipe (tela de gestao de reservas)
     try {
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} ORDER BY b.id`);
         res.json(result.rows);
@@ -119,6 +132,7 @@ router.get('/', async (req, res) => {
  *         description: Reservas encontradas
  */
 router.get('/nome/:nome', async (req, res) => {
+    if (!soEquipe(req, res)) return; // paulo: so equipe
     try {
         const termo = `%${req.params.nome}%`;
         const result = await pool.query(
@@ -144,6 +158,7 @@ router.get('/nome/:nome', async (req, res) => {
  *         description: Reservas da data
  */
 router.get('/data/:data', async (req, res) => {
+    if (!soEquipe(req, res)) return; // paulo: so equipe
     try {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data)) {
             return res.status(400).json({ erro: 'Informe a data no formato AAAA-MM-DD.' });
@@ -174,6 +189,10 @@ router.get('/usuario/:user_id', async (req, res) => {
     try {
         const userId = Number(req.params.user_id);
         if (!Number.isInteger(userId) || userId < 1) return res.status(400).json({ erro: 'user_id inválido.' });
+        // paulo: o cliente so pode pedir as reservas dele mesmo (minhas reservas e a tela inicial usam essa rota)
+        if (!ehEquipe(req) && userId !== Number(req.usuario?.id)) {
+            return res.status(403).json({ erro: 'Você só pode ver as suas próprias reservas.' });
+        }
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} WHERE b.user_id = $1 ORDER BY b.start_datetime DESC`, [userId]);
         res.json(result.rows);
     } catch (err) { erroBanco(res, err); }
@@ -313,6 +332,8 @@ router.get('/agenda/:space_id', async (req, res) => {
  *       200: { description: Reservas do espaço }
  */
 router.get('/espaco/:space_id', async (req, res) => {
+    // paulo: so equipe, pq vem o nome de quem reservou. pro cliente tem a /reservas/agenda (calendario)
+    if (!soEquipe(req, res)) return;
     try {
         const spaceId = Number(req.params.space_id);
         if (!Number.isInteger(spaceId) || spaceId < 1) return res.status(400).json({ erro: 'space_id inválido.' });
@@ -341,6 +362,10 @@ router.get('/:id', async (req, res) => {
         if (!Number.isInteger(id) || id < 1) return res.status(400).json({ erro: 'ID inválido.' });
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} WHERE b.id = $1`, [id]);
         if (!result.rowCount) return res.status(404).json({ erro: 'Reserva não encontrada.' });
+        // paulo: cliente so abre a reserva se for dele
+        if (!ehEquipe(req) && Number(result.rows[0].user_id) !== Number(req.usuario?.id)) {
+            return res.status(403).json({ erro: 'Essa reserva é de outro usuário.' });
+        }
         res.json(result.rows[0]);
     } catch (err) { erroBanco(res, err); }
 });
@@ -383,6 +408,11 @@ router.post('/', async (req, res) => {
         }
         if (!Number.isInteger(Number(attendees)) || Number(attendees) < 1) {
             return res.status(400).json({ erro: 'attendees deve ser um inteiro maior que zero.' });
+        }
+        // paulo: o banco deixava reservar um horario que ja passou (testei com 20/11 e entrou)
+        // agora o inicio tem que ser daqui pra frente
+        if (new Date(start_datetime) <= new Date()) {
+            return res.status(400).json({ erro: 'Não dá pra reservar um horário que já passou.' });
         }
         // paulo: confere o formato de cada equipamento antes de ir pro banco
         for (const item of equipamentos) {
@@ -469,13 +499,22 @@ router.put('/:id', async (req, res) => {
         if (!Number.isInteger(id) || id < 1) return res.status(400).json({ erro: 'ID inválido.' });
         // campos que da pra mudar pelo PUT (coloquei o reviewed_by pra salvar quem aprovou ou recusou)
         const allowed = ['space_id', 'user_id', 'start_datetime', 'end_datetime', 'attendees', 'notes', 'status', 'rejection_reason', 'reviewed_by'];
-        const body = req.body || {};
+        // paulo: copio o corpo pra poder mexer nele sem alterar o original
+        const body = { ...(req.body || {}) };
+        // paulo: quem aprovou/recusou agora vem do login (token), e nao do que a tela manda
+        // antes, chamando a api direto, ficava vazio ou dava pra colocar o id de outra pessoa
+        if (ehEquipe(req)) {
+            if (body.status === 'APPROVED' || body.status === 'REJECTED') body.reviewed_by = Number(req.usuario.id);
+            else delete body.reviewed_by;
+        }
         const fields = allowed.filter(key => body[key] !== undefined);
         if (!fields.length) return res.status(400).json({ erro: 'Informe ao menos um campo para atualizar.' });
         if (body.status !== undefined && !STATUS_VALIDOS.includes(body.status)) {
             return res.status(400).json({ erro: `Status inválido. Use: ${STATUS_VALIDOS.join(', ')}.` });
         }
         await client.query('BEGIN');
+        // paulo: avisa o banco quem ta mudando, pro historico de status gravar a pessoa certa
+        await client.query(`SELECT set_config('sgec.current_user_id', $1, true)`, [String(req.usuario?.id || '')]);
         const current = await client.query('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [id]);
         if (!current.rowCount) {
             await client.query('ROLLBACK');

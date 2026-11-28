@@ -109,8 +109,7 @@ function Login({ emailCadastrado }) {
                 {mostrarSenha ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
-            {/* ainda não existe essa tela; fica de enfeite por enquanto */}
-            <button type="button" className="auth-link-pequeno">Esqueceu?</button>
+            {/* paulo: tirei o botao "Esqueceu?" pq ele nao fazia nada (nao existe tela de recuperar senha) */}
           </div>
         </div>
 

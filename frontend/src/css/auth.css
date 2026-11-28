@@ -425,3 +425,46 @@
     transition: none !important;
   }
 }
+
+/* ---------- TIPO DE CADASTRO: PESSOA FÍSICA / EMPRESA (paulo) ---------- */
+/* dois botoes lado a lado tipo "abas"; o escolhido fica com o fundo do botao principal */
+.auth-tipo {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  margin-bottom: 24px;
+  padding: 4px;
+  border: 1px solid var(--suave);
+  border-radius: 999px;
+}
+
+.auth-tipo button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-tipo button.ativo {
+  background: var(--botao-fundo);
+  color: var(--botao-texto);
+}
+
+/* na empresa tem mais campos, entao aperto um pouco os espaços pra caber no cartao */
+.auth-titulo.compacto {
+  margin-bottom: 20px;
+  font-size: clamp(36px, 4vw, 52px);
+}
+
+.auth-grade.compacta {
+  gap: 16px 24px;
+}
+
+.auth-grade.compacta + .auth-erro + .auth-botao,
+.auth-grade.compacta + .auth-botao {
+  margin-top: 24px;
+}

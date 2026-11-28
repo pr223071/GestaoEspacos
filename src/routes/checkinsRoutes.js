@@ -179,7 +179,7 @@ function limpar(checkin) {
  *       properties:
  *         validated_by:
  *           type: integer
- *           description: Id do usuário da recepção (ou gestor) que está validando
+ *           description: Não precisa mais mandar, o back usa o usuário do login (token)
  *           example: 2
  */
 
@@ -427,7 +427,7 @@ router.get("/token/:qr_token", async function (req, res) {
  *           type: string
  *           format: uuid
  *     requestBody:
- *       required: true
+ *       required: false
  *       content:
  *         application/json:
  *           schema:
@@ -466,7 +466,8 @@ router.get("/token/:qr_token", async function (req, res) {
  */
 router.post("/token/:qr_token/entrada", async function (req, res) {
     const token = req.params.qr_token;
-    const validatedBy = Number(req.body.validated_by);
+    // paulo: quem validou agora vem do login (token), nao do corpo; assim ninguem registra no nome de outro
+    const validatedBy = Number(req.usuario?.id);
 
     if (!tokenValido(token)) return res.status(400).json({ erro: "QR Code inválido: não é um código do SGEC" });
 
@@ -516,7 +517,7 @@ router.post("/token/:qr_token/entrada", async function (req, res) {
  *           type: string
  *           format: uuid
  *     requestBody:
- *       required: true
+ *       required: false
  *       content:
  *         application/json:
  *           schema:
@@ -555,7 +556,8 @@ router.post("/token/:qr_token/entrada", async function (req, res) {
  */
 router.post("/token/:qr_token/saida", async function (req, res) {
     const token = req.params.qr_token;
-    const validatedBy = Number(req.body.validated_by);
+    // paulo: quem validou agora vem do login (token), nao do corpo; assim ninguem registra no nome de outro
+    const validatedBy = Number(req.usuario?.id);
 
     if (!tokenValido(token)) return res.status(400).json({ erro: "QR Code inválido: não é um código do SGEC" });
 

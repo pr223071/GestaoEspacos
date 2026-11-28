@@ -48,7 +48,9 @@ function soNumeros(valor) {
 function problemaCpf(cpf) {
     if (typeof cpf !== "string" || cpf.length === 0) return "informe o CPF";
     if (cpf.length !== 11) return `CPF inválido: deve ter 11 números`;
-    // aceita qualquer sequencia de 11 numeros (nao confere os digitos verificadores)
+    // paulo: antes aceitava qualquer sequencia de 11 numeros (111.111.111-11 passava)
+    // agora confere os digitos verificadores com a cpfValido ali de cima
+    if (!cpfValido(cpf)) return "CPF inválido: confira os números (os dígitos verificadores não batem)";
     return null;
 }
 

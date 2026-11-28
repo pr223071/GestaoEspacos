@@ -35,6 +35,7 @@ const swaggerSpec = swaggerJsdoc({
     path.resolve(__dirname, "./historicoRoutes.js"),
     path.resolve(__dirname, "./reservasEquipamentosRoutes.js"),
     path.resolve(__dirname, "./relatoriosRoutes.js"),
+    path.resolve(__dirname, "./cadastroEmpresaRoutes.js"), // paulo: cadastro publico de empresa
   ],
 });
 
@@ -62,6 +63,10 @@ router.post("/clients", (req, res, next) => {
   req.body = { ...req.body, role: "CLIENT" };
   clientsRoutes(req, res, next);
 });
+
+// paulo: cadastro publico de empresa (pessoa juridica): cria a empresa e a conta do responsavel
+// fica antes do verificarToken pq quem ta se cadastrando ainda nao tem login
+router.use("/cadastro-empresa", require("./cadastroEmpresaRoutes"));
 
 router.use(verificarToken); // daqui para baixo: precisa estar logado
 

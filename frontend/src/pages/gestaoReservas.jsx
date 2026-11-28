@@ -123,7 +123,8 @@ function GestaoReservas() {
 
     // monta o que vai mandar pro back
     const corpo = { status: novoStatus };
-    // salva quem aprovou ou recusou
+    // quem aprovou ou recusou: o back agora pega isso do token (login) por segurança
+    // continuo mandando so pra deixar claro, mas ele ignora o que vem daqui
     if (novoStatus === 'APPROVED' || novoStatus === 'REJECTED') corpo.reviewed_by = usuario.id;
     // na recusa manda o motivo junto (o cliente vai ver)
     if (novoStatus === 'REJECTED') corpo.rejection_reason = motivoRecusa;
