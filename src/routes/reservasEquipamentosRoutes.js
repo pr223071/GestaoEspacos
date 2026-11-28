@@ -25,14 +25,12 @@
 const express = require("express");
 const { pool } = require("../config/db");
 const { responderErro, semAcento } = require("../utils/banco");
+// paulo: o formato das datas e a conferencia de id agora vem dos utils (antes tavam aqui dentro)
+const { dataLocal } = require("../utils/datas");
+const { idValido } = require("../utils/validacoes");
 
 const router = express.Router();
 
-const FUSO = "America/Sao_Paulo";
-
-// formata uma data/hora do banco como "2026-10-19t09:00" no horario de brasilia
-const local = (coluna) =>
-  `to_char((${coluna}) AT TIME ZONE '${FUSO}', 'YYYY-MM-DD"T"HH24:MI')`;
 
 // colunas devolvidas pela api: junta o item com o equipamento, a reserva, o espaco e o cliente
 // (os ids sao bigint no banco; o ::int faz eles virem como numero, e nao como texto)
@@ -41,8 +39,8 @@ const COLUNAS = `be.booking_id::int AS booking_id, be.equipment_id::int AS equip
                  b.space_id::int AS space_id, s.name AS space_name,
                  b.user_id::int AS user_id, u.name AS user_name,
                  b.status AS booking_status,
-                 ${local("b.start_datetime")} AS start_datetime,
-                 ${local("b.end_datetime")}   AS end_datetime`;
+                 ${dataLocal("b.start_datetime")} AS start_datetime,
+                 ${dataLocal("b.end_datetime")}   AS end_datetime`;
 const FROM = `FROM booking_equipment be
               JOIN equipment e ON e.id = be.equipment_id
               JOIN bookings b  ON b.id = be.booking_id
@@ -59,10 +57,6 @@ async function buscarUm(bookingId, equipmentId) {
   return resultado.rows[0];
 }
 
-// confere se o valor e um id valido (numero inteiro maior que zero)
-function idValido(valor) {
-  return Number.isInteger(valor) && valor >= 1;
-}
 
 // confere os dados enviados; devolve { status, erro } se tiver problema ou null se estiver tudo certo
 // (se a reserva e o equipamento existem, quem confere e a funcao conferirRegras, mais abaixo)
@@ -137,13 +131,10 @@ async function conferirRegras(dados) {
 }
 
 // erros do banco que tem mensagem propria nesta tabela
-function responderErroItem(res, err) {
-  if (err.code === "23505")
-    return res.status(409).json({
-      erro: "Esse equipamento já está nessa reserva. Use PUT para mudar a quantidade",
-    });
-  responderErro(res, err);
-}
+// paulo: agora so passa a mensagem pro responderErro do utils (antes era uma funcao com if aqui)
+const ERROS_ITEM = {
+  "23505": "Esse equipamento já está nessa reserva. Use PUT para mudar a quantidade",
+};
 
 /**
  * @swagger
@@ -548,7 +539,7 @@ router.post("/", async function (req, res) {
 
     res.status(201).json(await buscarUm(dados.booking_id, dados.equipment_id)); // 201 = criado
   } catch (err) {
-    responderErroItem(res, err);
+    responderErro(res, err, ERROS_ITEM);
   }
 });
 
@@ -641,7 +632,7 @@ router.put(
 
       res.json(await buscarUm(dados.booking_id, dados.equipment_id));
     } catch (err) {
-      responderErroItem(res, err);
+      responderErro(res, err, ERROS_ITEM);
     }
   },
 );
@@ -780,17 +771,14 @@ async function inserirEquipamento(db, spaceId, dados) {
 // erros do banco que tem mensagem propria no cadastro de equipamentos
 //   23505 = nome repetido no mesmo espaco -> 409
 //   23503 = equipamento ja pedido em alguma reserva (chave estrangeira) -> 409
-function responderErroEquipamento(res, err) {
-  if (err.code === "23505")
-    return res
-      .status(409)
-      .json({ erro: "Esse espaço já tem um equipamento com esse nome" });
-  if (err.code === "23503")
-    return res.status(409).json({
-      erro: "Esse equipamento já foi pedido em reservas e não pode ser excluído. Coloque o estoque em 0 para tirá-lo de uso",
-    });
-  responderErro(res, err);
-}
+// paulo: mesmo esquema, so as mensagens (o 23503 aqui é 409 e nao o 400 padrao)
+const ERROS_EQUIPAMENTO = {
+  "23505": "Esse espaço já tem um equipamento com esse nome",
+  "23503": {
+    status: 409,
+    erro: "Esse equipamento já foi pedido em reservas e não pode ser excluído. Coloque o estoque em 0 para tirá-lo de uso",
+  },
+};
 
 /**
  * @swagger
@@ -1056,7 +1044,7 @@ router.post("/equipamentos", async function (req, res) {
 
     res.status(201).json(await buscarEquipamento(id)); // 201 = criado
   } catch (err) {
-    responderErroEquipamento(res, err);
+    responderErro(res, err, ERROS_EQUIPAMENTO);
   }
 });
 
@@ -1149,7 +1137,7 @@ router.post("/equipamentos/lote", async function (req, res) {
     res.status(201).json(ids.map((id) => porId.get(id)));
   } catch (err) {
     await conexao.query("ROLLBACK").catch(() => {}); // sem transacao aberta o rollback e ignorado
-    responderErroEquipamento(res, err);
+    responderErro(res, err, ERROS_EQUIPAMENTO);
   } finally {
     conexao.release(); // devolve a conexao para o pool
   }
@@ -1243,7 +1231,7 @@ router.put("/equipamentos/:id", async function (req, res) {
 
     res.json(await buscarEquipamento(id));
   } catch (err) {
-    responderErroEquipamento(res, err);
+    responderErro(res, err, ERROS_EQUIPAMENTO);
   }
 });
 
@@ -1301,7 +1289,7 @@ router.delete("/equipamentos/:id", async function (req, res) {
 
     res.json(equipamento);
   } catch (err) {
-    responderErroEquipamento(res, err);
+    responderErro(res, err, ERROS_EQUIPAMENTO);
   }
 });
 

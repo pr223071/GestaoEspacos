@@ -36,6 +36,9 @@
 const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco (criada pelo enzo)
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
+// paulo: validaçao de data e de id agora vem dos utils
+const { FUSO, dataValida } = require("../utils/datas");
+const { idValido } = require("../utils/validacoes");
 
 // o router agrupa as rotas deste arquivo; no index.js ele e ligado ao caminho "/notificacoes"
 const router = express.Router();
@@ -338,7 +341,7 @@ router.get("/nome/:nome", async function (req, res) {
  *               $ref: '#/components/schemas/Erro'
  */
 router.get("/data/:data", async function (req, res) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data) || isNaN(new Date(req.params.data))) {
+    if (!dataValida(req.params.data)) {
         return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
     }
 
@@ -346,7 +349,7 @@ router.get("/data/:data", async function (req, res) {
         // o created_at guarda data e hora em utc; convertemos para brasilia e comparamos so a data
         const resultado = await pool.query(
             `SELECT ${COLUNAS} ${FROM}
-              WHERE (n.created_at AT TIME ZONE 'America/Sao_Paulo')::date = $1
+              WHERE (n.created_at AT TIME ZONE '${FUSO}')::date = $1
               ORDER BY n.created_at, n.id`,
             [req.params.data]
         );
@@ -391,7 +394,7 @@ router.get("/data/:data", async function (req, res) {
  */
 router.get("/usuario/:user_id", async function (req, res) {
     const userId = Number(req.params.user_id);
-    if (!Number.isInteger(userId)) return res.status(400).json({ erro: "user_id precisa ser o id de um usuário" });
+    if (!idValido(userId)) return res.status(400).json({ erro: "user_id precisa ser o id de um usuário" });
 
     try {
         // primeiro confere se o usuario existe: "usuario sem notificacoes" (lista vazia)
@@ -518,8 +521,7 @@ router.post("/", async function (req, res) {
         res.status(201).json(resultado.rows[0]);
     } catch (err) {
         // 23503 = chave estrangeira: o user_id nao existe na tabela users
-        if (err.code === "23503") return res.status(400).json({ erro: "O usuário informado não existe" });
-        responderErro(res, err);
+        responderErro(res, err, { "23503": "O usuário informado não existe" });
     }
 });
 

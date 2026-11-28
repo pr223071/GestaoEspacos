@@ -7,19 +7,15 @@
 const express = require("express");
 const { pool } = require("../config/db");
 const { responderErro } = require("../utils/banco");
+// paulo: o fuso e a validaçao de data agora vem do utils/datas
+const { FUSO, dataValida } = require("../utils/datas");
 
 const router = express.Router();
 
-// mesmo fuso das outras rotas: o banco guarda em horario de brasilia e converte na ida e na volta
-const FUSO = "America/Sao_Paulo";
 
 // limite do periodo, pra consulta nao ficar pesada
 const MAX_DIAS = 366;
 
-const dataValida = (valor) =>
-  typeof valor === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(valor) &&
-  !isNaN(new Date(valor));
 
 // "2026-11-26" a partir de uma data (usa so a parte da data, sem mexer no fuso)
 const paraAAAAMMDD = (data) => data.toISOString().slice(0, 10);

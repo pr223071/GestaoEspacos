@@ -29,19 +29,16 @@
 const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco (criada pelo enzo)
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
+// paulo: o fuso e o formato das datas agora vem do utils/datas (antes cada rota tinha o seu)
+const { FUSO, dataLocal, dataValida } = require("../utils/datas");
 
 // o router agrupa as rotas deste arquivo; no index.js ele e ligado ao caminho "/checkins"
 const router = express.Router();
 
-// todas as datas e horas saem no horario de brasilia (o banco guarda em utc)
-const FUSO = "America/Sao_Paulo";
 
 // a entrada e liberada a partir de 30 minutos antes do inicio da reserva
 const MINUTOS_ANTES = 30;
 
-// formata uma data/hora do banco como "2026-10-19t09:00" no horario de brasilia
-// (os parenteses garantem que uma conta como "inicio - 30 minutos" seja feita antes de converter o fuso)
-const local = coluna => `to_char((${coluna}) AT TIME ZONE '${FUSO}', 'YYYY-MM-DD"T"HH24:MI')`;
 
 // colunas devolvidas pela api: junta o check-in com a reserva, o espaco, o cliente
 // e o recepcionista que validou (left join porque pode ainda nao ter sido validado)
@@ -55,11 +52,11 @@ const local = coluna => `to_char((${coluna}) AT TIME ZONE '${FUSO}', 'YYYY-MM-DD
 // (os ids sao bigint no banco; o ::int faz eles virem como numero, e nao como texto)
 const COLUNAS = `ck.id::int AS id, ck.booking_id::int AS booking_id, ck.qr_token,
                  b.status AS booking_status, s.name AS space_name, u.name AS user_name,
-                 ${local("b.start_datetime")} AS start_datetime,
-                 ${local("b.end_datetime")}   AS end_datetime,
-                 ${local("ck.expires_at")}    AS expires_at,
-                 ${local("ck.checkin_at")}    AS checkin_at,
-                 ${local("ck.checkout_at")}   AS checkout_at,
+                 ${dataLocal("b.start_datetime")} AS start_datetime,
+                 ${dataLocal("b.end_datetime")}   AS end_datetime,
+                 ${dataLocal("ck.expires_at")}    AS expires_at,
+                 ${dataLocal("ck.checkin_at")}    AS checkin_at,
+                 ${dataLocal("ck.checkout_at")}   AS checkout_at,
                  ck.validated_by::int AS validated_by, v.name AS validated_by_name,
                  CASE
                      WHEN ck.checkout_at IS NOT NULL THEN 'CONCLUIDO'
@@ -83,7 +80,7 @@ async function buscarPorToken(token) {
         `SELECT ${COLUNAS},
                 now() > ck.expires_at                                              AS expirado,
                 now() < b.start_datetime - make_interval(mins => ${MINUTOS_ANTES}) AS cedo_demais,
-                ${local(`b.start_datetime - make_interval(mins => ${MINUTOS_ANTES})`)} AS liberado_a_partir_de
+                ${dataLocal(`b.start_datetime - make_interval(mins => ${MINUTOS_ANTES})`)} AS liberado_a_partir_de
            ${FROM}
           WHERE ck.qr_token = $1`,
         [token]
@@ -298,7 +295,7 @@ router.get("/nome/:nome", async function (req, res) {
  *               $ref: '#/components/schemas/Erro'
  */
 router.get("/data/:data", async function (req, res) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data) || isNaN(new Date(req.params.data))) {
+    if (!dataValida(req.params.data)) {
         return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
     }
 

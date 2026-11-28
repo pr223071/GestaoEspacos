@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { pool } = require('../config/db');
+// paulo: tratamento de erro, datas e ids agora vem dos utils (antes cada coisa tava escrita aqui dentro)
+const { responderErro } = require('../utils/banco');
+const { FUSO, dataLocal, dataValida, periodoValido } = require('../utils/datas');
+const { lerId } = require('../utils/validacoes');
 
 const STATUS_VALIDOS = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'];
 const CAMPOS_RESERVA = `
@@ -20,22 +24,17 @@ const JOINS = `
     JOIN users u ON u.id = b.user_id
 `;
 
-function erroBanco(res, err) {
-    console.error('Erro na rota de reservas:', err.message);
-    if (err.code === '23P01') {
-        return res.status(409).json({ erro: 'Já existe uma reserva ativa nesse espaço nesse horário.' });
-    }
-    if (err.code === '23503') {
-        return res.status(400).json({ erro: 'O espaço ou usuário informado não existe.' });
-    }
-    if (err.code === '23514' || err.code === '22P02') {
-        return res.status(400).json({ erro: err.message });
-    }
-    if (err.code === '23505') {
-        return res.status(409).json({ erro: 'Conflito com um registro existente.' });
-    }
-    return res.status(500).json({ erro: 'Erro interno ao acessar as reservas.' });
-}
+// paulo: mensagens dos erros do banco nas reservas (antes era a funcao erroBanco com um monte de if)
+// agora quem responde é o responderErro do utils/banco, so passando as mensagens daqui
+// o 23514 e o 22P02 mostram o texto que veio do banco (ex: "excede a capacidade do espaço")
+const ERROS_RESERVA = {
+    '23P01': 'Já existe uma reserva ativa nesse espaço nesse horário.',
+    '23503': 'O espaço ou usuário informado não existe.',
+    '23514': err => err.message,
+    '22P02': err => err.message,
+    '23505': 'Conflito com um registro existente.',
+    padrao: 'Erro interno ao acessar as reservas.'
+};
 
 // paulo: quem pode ver as reservas
 // antes qualquer um logado via a lista de todo mundo (com nome dos clientes) chamando a api direto
@@ -49,11 +48,6 @@ function soEquipe(req, res) {
     return false;
 }
 
-function validarPeriodo(inicio, fim) {
-    const d1 = new Date(inicio);
-    const d2 = new Date(fim);
-    return !Number.isNaN(d1.getTime()) && !Number.isNaN(d2.getTime()) && d1 < d2;
-}
 
 /**
  * @swagger
@@ -114,7 +108,7 @@ router.get('/', async (req, res) => {
     try {
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} ORDER BY b.id`);
         res.json(result.rows);
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 /** @swagger
@@ -140,7 +134,7 @@ router.get('/nome/:nome', async (req, res) => {
              WHERE u.name ILIKE $1 OR s.name ILIKE $1 ORDER BY b.id`, [termo]
         );
         res.json(result.rows);
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 /** @swagger
@@ -160,16 +154,16 @@ router.get('/nome/:nome', async (req, res) => {
 router.get('/data/:data', async (req, res) => {
     if (!soEquipe(req, res)) return; // paulo: so equipe
     try {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data)) {
+        if (!dataValida(req.params.data)) {
             return res.status(400).json({ erro: 'Informe a data no formato AAAA-MM-DD.' });
         }
         const result = await pool.query(
             `SELECT ${CAMPOS_RESERVA} ${JOINS}
-             WHERE (b.start_datetime AT TIME ZONE 'America/Sao_Paulo')::date = $1::date
+             WHERE (b.start_datetime AT TIME ZONE '${FUSO}')::date = $1::date
              ORDER BY b.start_datetime`, [req.params.data]
         );
         res.json(result.rows);
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 /** @swagger
@@ -187,15 +181,15 @@ router.get('/data/:data', async (req, res) => {
  */
 router.get('/usuario/:user_id', async (req, res) => {
     try {
-        const userId = Number(req.params.user_id);
-        if (!Number.isInteger(userId) || userId < 1) return res.status(400).json({ erro: 'user_id inválido.' });
+        const userId = lerId(req.params.user_id);
+        if (!userId) return res.status(400).json({ erro: 'user_id inválido.' });
         // paulo: o cliente so pode pedir as reservas dele mesmo (minhas reservas e a tela inicial usam essa rota)
         if (!ehEquipe(req) && userId !== Number(req.usuario?.id)) {
             return res.status(403).json({ erro: 'Você só pode ver as suas próprias reservas.' });
         }
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} WHERE b.user_id = $1 ORDER BY b.start_datetime DESC`, [userId]);
         res.json(result.rows);
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 /** @swagger
@@ -219,15 +213,15 @@ router.get('/usuario/:user_id', async (req, res) => {
 // /reservas/usuario pq ali qualquer um logado consegue ver a reserva dos outros
 router.get('/:id/qrcode', async (req, res) => {
     try {
-        const id = Number(req.params.id);
-        if (!Number.isInteger(id) || id < 1) return res.status(400).json({ erro: 'ID inválido.' });
+        const id = lerId(req.params.id);
+        if (!id) return res.status(400).json({ erro: 'ID inválido.' });
         const result = await pool.query(
             `SELECT b.id::int AS booking_id, b.user_id::int AS user_id, b.status, s.name AS space_name,
                     ck.qr_token,
-                    to_char(b.start_datetime AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS start_datetime,
-                    to_char(b.end_datetime   AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS end_datetime,
-                    to_char(ck.checkin_at    AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS checkin_at,
-                    to_char(ck.checkout_at   AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS checkout_at
+                    ${dataLocal('b.start_datetime')} AS start_datetime,
+                    ${dataLocal('b.end_datetime')} AS end_datetime,
+                    ${dataLocal('ck.checkin_at')} AS checkin_at,
+                    ${dataLocal('ck.checkout_at')} AS checkout_at
                FROM bookings b
                JOIN spaces s ON s.id = b.space_id
                LEFT JOIN checkins ck ON ck.booking_id = b.id
@@ -245,7 +239,7 @@ router.get('/:id/qrcode', async (req, res) => {
             return res.status(404).json({ erro: 'O QR Code só fica disponível depois que a reserva é aprovada.' });
         }
         res.json(reserva);
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 /** @swagger
@@ -280,10 +274,10 @@ router.get('/:id/qrcode', async (req, res) => {
 //   bloqueios -> manutençao/evento que o adm ou a recepçao cadastrou
 router.get('/agenda/:space_id', async (req, res) => {
     try {
-        const spaceId = Number(req.params.space_id);
+        const spaceId = lerId(req.params.space_id);
         const { de, ate } = req.query;
-        if (!Number.isInteger(spaceId) || spaceId < 1) return res.status(400).json({ erro: 'space_id inválido.' });
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(de || '') || !/^\d{4}-\d{2}-\d{2}$/.test(ate || '') || de > ate) {
+        if (!spaceId) return res.status(400).json({ erro: 'space_id inválido.' });
+        if (!dataValida(de) || !dataValida(ate) || de > ate) {
             return res.status(400).json({ erro: 'Informe as datas "de" e "ate" no formato AAAA-MM-DD.' });
         }
 
@@ -296,26 +290,26 @@ router.get('/agenda/:space_id', async (req, res) => {
         // "minha" diz se a reserva é de quem ta logado, pro calendario pintar de outra cor
         const ocupados = await pool.query(
             `SELECT b.id::int AS id, b.status, (b.user_id = $4) AS minha,
-                    to_char(b.start_datetime AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS inicio,
-                    to_char(b.end_datetime   AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS fim
+                    ${dataLocal('b.start_datetime')} AS inicio,
+                    ${dataLocal('b.end_datetime')} AS fim
                FROM bookings b
               WHERE b.space_id = $1 AND b.status IN ('PENDING', 'APPROVED')
-                AND (b.start_datetime AT TIME ZONE 'America/Sao_Paulo')::date <= $3::date
-                AND (b.end_datetime   AT TIME ZONE 'America/Sao_Paulo')::date >= $2::date
+                AND (b.start_datetime AT TIME ZONE '${FUSO}')::date <= $3::date
+                AND (b.end_datetime   AT TIME ZONE '${FUSO}')::date >= $2::date
               ORDER BY b.start_datetime`, [spaceId, de, ate, Number(req.usuario?.id) || 0]);
 
         const bloqueios = await pool.query(
             `SELECT id::int AS id, reason AS motivo,
-                    to_char(start_datetime AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS inicio,
-                    to_char(end_datetime   AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD"T"HH24:MI') AS fim
+                    ${dataLocal('start_datetime')} AS inicio,
+                    ${dataLocal('end_datetime')} AS fim
                FROM space_blocks
               WHERE space_id = $1
-                AND (start_datetime AT TIME ZONE 'America/Sao_Paulo')::date <= $3::date
-                AND (end_datetime   AT TIME ZONE 'America/Sao_Paulo')::date >= $2::date
+                AND (start_datetime AT TIME ZONE '${FUSO}')::date <= $3::date
+                AND (end_datetime   AT TIME ZONE '${FUSO}')::date >= $2::date
               ORDER BY start_datetime`, [spaceId, de, ate]);
 
         res.json({ horarios: horarios.rows, ocupados: ocupados.rows, bloqueios: bloqueios.rows });
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 /** @swagger
@@ -335,11 +329,11 @@ router.get('/espaco/:space_id', async (req, res) => {
     // paulo: so equipe, pq vem o nome de quem reservou. pro cliente tem a /reservas/agenda (calendario)
     if (!soEquipe(req, res)) return;
     try {
-        const spaceId = Number(req.params.space_id);
-        if (!Number.isInteger(spaceId) || spaceId < 1) return res.status(400).json({ erro: 'space_id inválido.' });
+        const spaceId = lerId(req.params.space_id);
+        if (!spaceId) return res.status(400).json({ erro: 'space_id inválido.' });
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} WHERE b.space_id = $1 ORDER BY b.start_datetime`, [spaceId]);
         res.json(result.rows);
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 /** @swagger
@@ -358,8 +352,8 @@ router.get('/espaco/:space_id', async (req, res) => {
  */
 router.get('/:id', async (req, res) => {
     try {
-        const id = Number(req.params.id);
-        if (!Number.isInteger(id) || id < 1) return res.status(400).json({ erro: 'ID inválido.' });
+        const id = lerId(req.params.id);
+        if (!id) return res.status(400).json({ erro: 'ID inválido.' });
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} WHERE b.id = $1`, [id]);
         if (!result.rowCount) return res.status(404).json({ erro: 'Reserva não encontrada.' });
         // paulo: cliente so abre a reserva se for dele
@@ -367,7 +361,7 @@ router.get('/:id', async (req, res) => {
             return res.status(403).json({ erro: 'Essa reserva é de outro usuário.' });
         }
         res.json(result.rows[0]);
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 /** @swagger
@@ -403,7 +397,7 @@ router.post('/', async (req, res) => {
         if (!space_id || !user_id || !start_datetime || !end_datetime) {
             return res.status(400).json({ erro: 'space_id, user_id, start_datetime e end_datetime são obrigatórios.' });
         }
-        if (!validarPeriodo(start_datetime, end_datetime)) {
+        if (!periodoValido(start_datetime, end_datetime)) {
             return res.status(400).json({ erro: 'A data/hora inicial deve ser anterior à final e ambas devem ser válidas.' });
         }
         if (!Number.isInteger(Number(attendees)) || Number(attendees) < 1) {
@@ -458,7 +452,7 @@ router.post('/', async (req, res) => {
         res.status(201).json(reserva);
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
-        erroBanco(res, err);
+        responderErro(res, err, ERROS_RESERVA);
     } finally { client.release(); }
 });
 
@@ -495,8 +489,8 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
     const client = await pool.connect();
     try {
-        const id = Number(req.params.id);
-        if (!Number.isInteger(id) || id < 1) return res.status(400).json({ erro: 'ID inválido.' });
+        const id = lerId(req.params.id);
+        if (!id) return res.status(400).json({ erro: 'ID inválido.' });
         // campos que da pra mudar pelo PUT (coloquei o reviewed_by pra salvar quem aprovou ou recusou)
         const allowed = ['space_id', 'user_id', 'start_datetime', 'end_datetime', 'attendees', 'notes', 'status', 'rejection_reason', 'reviewed_by'];
         // paulo: copio o corpo pra poder mexer nele sem alterar o original
@@ -536,7 +530,7 @@ router.put('/:id', async (req, res) => {
             }
         }
         const reserva = { ...current.rows[0], ...body };
-        if (!validarPeriodo(reserva.start_datetime, reserva.end_datetime)) {
+        if (!periodoValido(reserva.start_datetime, reserva.end_datetime)) {
             await client.query('ROLLBACK');
             return res.status(400).json({ erro: 'A data/hora inicial deve ser anterior à final e ambas devem ser válidas.' });
         }
@@ -564,7 +558,7 @@ router.put('/:id', async (req, res) => {
         res.json(result.rows[0]);
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
-        erroBanco(res, err);
+        responderErro(res, err, ERROS_RESERVA);
     } finally { client.release(); }
 });
 
@@ -588,8 +582,8 @@ router.put('/:id', async (req, res) => {
 router.put('/:id/cancelar', async (req, res) => {
     const client = await pool.connect();
     try {
-        const id = Number(req.params.id);
-        if (!Number.isInteger(id) || id < 1) return res.status(400).json({ erro: 'ID inválido.' });
+        const id = lerId(req.params.id);
+        if (!id) return res.status(400).json({ erro: 'ID inválido.' });
 
         await client.query('BEGIN');
         // avisa o banco quem esta mudando, para o historico gravar o usuario certo
@@ -628,7 +622,7 @@ router.put('/:id/cancelar', async (req, res) => {
         res.json({ mensagem: 'Reserva cancelada.', reserva: result.rows[0] });
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
-        erroBanco(res, err);
+        responderErro(res, err, ERROS_RESERVA);
     } finally { client.release(); }
 });
 
@@ -648,12 +642,12 @@ router.put('/:id/cancelar', async (req, res) => {
  */
 router.delete('/:id', async (req, res) => {
     try {
-        const id = Number(req.params.id);
-        if (!Number.isInteger(id) || id < 1) return res.status(400).json({ erro: 'ID inválido.' });
+        const id = lerId(req.params.id);
+        if (!id) return res.status(400).json({ erro: 'ID inválido.' });
         const result = await pool.query('DELETE FROM bookings WHERE id = $1 RETURNING *', [id]);
         if (!result.rowCount) return res.status(404).json({ erro: 'Reserva não encontrada.' });
         res.json({ mensagem: 'Reserva excluída.', reserva: result.rows[0] });
-    } catch (err) { erroBanco(res, err); }
+    } catch (err) { responderErro(res, err, ERROS_RESERVA); }
 });
 
 module.exports = router;

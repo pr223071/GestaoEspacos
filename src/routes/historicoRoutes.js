@@ -14,17 +14,18 @@
 const express = require("express");
 const { pool } = require("../config/db");                         
 const { responderErro, semAcento } = require("../utils/banco");
+// paulo: fuso, formato das datas e conversao de id agora vem dos utils (antes tava aqui dentro)
+const { FUSO, dataLocal, dataValida } = require("../utils/datas");
+const { lerId } = require("../utils/validacoes");
 
 const router = express.Router();
 
-const FUSO = "America/Sao_Paulo";
 
 // os quatro status possiveis de uma reserva (mesmo enum do banco)
 const STATUS_VALIDOS = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"];
 
-// formata uma data/hora do banco como "2026-10-19t09:00:00" no horario de brasilia
-// aqui vai ate os segundos porque o historico e um registro de auditoria
-const local = coluna => `to_char((${coluna}) AT TIME ZONE '${FUSO}', 'YYYY-MM-DD"T"HH24:MI:SS')`;
+// as datas daqui vao ate os segundos (o true no dataLocal) porque o historico e um registro de auditoria
+const local = coluna => dataLocal(coluna, true);
 
 // colunas devolvidas pela api: junta a alteracao com a reserva, o espaco, o solicitante
 // e o usuario que fez a alteracao (left join porque changed_by pode ser nulo)
@@ -221,7 +222,7 @@ router.get("/nome/:nome", async function (req, res) {
  *               $ref: '#/components/schemas/Erro'
  */
 router.get("/data/:data", async function (req, res) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data) || isNaN(new Date(req.params.data))) {
+    if (!dataValida(req.params.data)) {
         return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
     }
 
@@ -338,8 +339,8 @@ router.get("/status/:status", async function (req, res) {
  *               $ref: '#/components/schemas/Erro'
  */
 router.get("/reserva/:booking_id", async function (req, res) {
-    const bookingId = Number(req.params.booking_id);
-    if (!Number.isInteger(bookingId) || bookingId < 1) return res.status(400).json({ erro: "booking_id inválido" });
+    const bookingId = lerId(req.params.booking_id);
+    if (!bookingId) return res.status(400).json({ erro: "booking_id inválido" });
 
     try {
         const resultado = await pool.query(`SELECT ${COLUNAS} ${FROM} WHERE h.booking_id = $1 ORDER BY h.changed_at, h.id`, [bookingId]);
@@ -382,8 +383,8 @@ router.get("/reserva/:booking_id", async function (req, res) {
  */
 // esta rota fica por ultimo: se viesse antes, "/historico/nome" seria entendido como se "nome" fosse um id
 router.get("/:id", async function (req, res) {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ erro: "id inválido" });
+    const id = lerId(req.params.id);
+    if (!id) return res.status(400).json({ erro: "id inválido" });
 
     try {
         const resultado = await pool.query(`SELECT ${COLUNAS} ${FROM} WHERE h.id = $1`, [id]);

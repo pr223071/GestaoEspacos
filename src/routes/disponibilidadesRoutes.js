@@ -22,6 +22,9 @@
 const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
+// paulo: validaçao de data e de id agora vem dos utils
+const { dataValida } = require("../utils/datas");
+const { idValido } = require("../utils/validacoes");
 
 // o router agrupa as rotas deste arquivo; no index.js ele e ligado ao caminho "/disponibilidades"
 const router = express.Router();
@@ -69,11 +72,11 @@ function validar(dados) {
 //   23503 = chave estrangeira -> o space_id nao existe na tabela spaces -> 400
 //   23p01 = restricao exclude  -> horario encavalado com outro do mesmo espaco -> 409 (conflito)
 // os outros erros vao para o tratamento geral (respondererro)
-function responderErroDisponibilidade(res, err) {
-    if (err.code === "23503") return res.status(400).json({ erro: "O espaço informado não existe" });
-    if (err.code === "23P01") return res.status(409).json({ erro: "Esse horário se sobrepõe a outro horário do mesmo espaço nesse dia" });
-    responderErro(res, err);
-}
+// paulo: agora so passa as mensagens pro responderErro do utils (antes era uma funcao com os if aqui)
+const ERROS_DISPONIBILIDADE = {
+    "23503": "O espaço informado não existe",
+    "23P01": "Esse horário se sobrepõe a outro horário do mesmo espaço nesse dia"
+};
 
 
 /**
@@ -257,7 +260,7 @@ router.get("/data/:data", async function (req, res) {
     // a matriz e semanal (nao guarda datas), entao transformamos a data no dia da semana dela
     //  "t12:00:00z"  evita que o fuso horario jogue a data para o dia anterior
     const data = new Date(req.params.data + "T12:00:00Z");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data) || isNaN(data)) return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
+    if (!dataValida(req.params.data)) return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
 
     const diaDaSemana = data.getUTCDay();
 
@@ -377,8 +380,8 @@ router.get("/agenda/:space_id/:data", async function (req, res) {
     const slot = req.query.slot !== undefined ? Number(req.query.slot) : 60;
 
     // validacoes de formato antes de ir ao banco
-    if (!Number.isInteger(spaceId)) return res.status(400).json({ erro: "space_id precisa ser o id de um espaço" });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data) || isNaN(new Date(req.params.data + "T12:00:00Z"))) {
+    if (!idValido(spaceId)) return res.status(400).json({ erro: "space_id precisa ser o id de um espaço" });
+    if (!dataValida(req.params.data)) {
         return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
     }
     if (!Number.isInteger(slot) || slot < 15 || slot > 240) return res.status(400).json({ erro: "slot precisa ser um número de minutos entre 15 e 240" });
@@ -538,7 +541,7 @@ router.post("/", async function (req, res) {
 
         res.status(201).json(resultado.rows[0]);
     } catch (err) {
-        responderErroDisponibilidade(res, err);
+        responderErro(res, err, ERROS_DISPONIBILIDADE);
     }
 });
 
@@ -622,7 +625,7 @@ router.put("/:id", async function (req, res) {
 
         res.json(resultado.rows[0]);
     } catch (err) {
-        responderErroDisponibilidade(res, err);
+        responderErro(res, err, ERROS_DISPONIBILIDADE);
     }
 });
 

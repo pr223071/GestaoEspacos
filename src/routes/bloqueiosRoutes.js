@@ -24,24 +24,21 @@
 const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco (criada pelo enzo)
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
+// paulo: o fuso, o formato das datas e a validaçao de data agora vem do utils/datas (antes tava tudo aqui dentro)
+const { FUSO, dataLocal, noFuso, dataValida, dataHoraValida } = require("../utils/datas");
 
 // o router agrupa as rotas deste arquivo; no index.js ele e ligado ao caminho "/bloqueios"
 const router = express.Router();
 
-// todas as datas e horas usam o horario de brasilia
-// (o banco guarda em utc; o at time zone converte na ida e na volta)
-const FUSO = "America/Sao_Paulo";
 
 // colunas devolvidas pela api (tabela sgec.space_blocks)
 // as datas saem como "2026-10-23t08:00" no horario de brasilia (mesmo formato que o usuario envia)
 // (os ids sao bigint no banco; o ::int faz eles virem como numero, e nao como texto)
 const COLUNAS = `id::int AS id, space_id::int AS space_id,
-                 to_char(start_datetime AT TIME ZONE '${FUSO}', 'YYYY-MM-DD"T"HH24:MI') AS start_datetime,
-                 to_char(end_datetime AT TIME ZONE '${FUSO}', 'YYYY-MM-DD"T"HH24:MI')   AS end_datetime,
+                 ${dataLocal("start_datetime")} AS start_datetime,
+                 ${dataLocal("end_datetime")}   AS end_datetime,
                  reason, created_by::int AS created_by, created_at`;
 
-// "2026-10-23t08:00" ou "2026-10-23 08:00" (data, t ou espaco, hora:minuto)
-const dataHoraValida = valor => /^\d{4}-\d{2}-\d{2}[T ]([01]\d|2[0-3]):[0-5]\d$/.test(valor) && !isNaN(new Date(valor.replace(" ", "T")));
 
 // confere os dados enviados; devolve { status, erro } se tiver problema ou null se estiver tudo certo
 // fica numa funcao porque o post e o put usam as mesmas regras
@@ -71,7 +68,7 @@ async function reservasNoPeriodo(dados) {
           WHERE space_id = $1
             AND status IN ('PENDING', 'APPROVED')
             AND tstzrange(start_datetime, end_datetime)
-             && tstzrange($2::timestamp AT TIME ZONE '${FUSO}', $3::timestamp AT TIME ZONE '${FUSO}')
+             && tstzrange(${noFuso("$2")}, ${noFuso("$3")})
           ORDER BY start_datetime`,
         [dados.space_id, dados.start_datetime, dados.end_datetime]
     );
@@ -80,10 +77,8 @@ async function reservasNoPeriodo(dados) {
 
 // erros do banco que tem mensagem propria nesta tabela
 //   23503 = chave estrangeira -> o space_id ou o created_by nao existe -> 400
-function responderErroBloqueio(res, err) {
-    if (err.code === "23503") return res.status(400).json({ erro: "O espaço (space_id) ou o usuário (created_by) informado não existe" });
-    responderErro(res, err);
-}
+// paulo: agora so passa a mensagem pro responderErro do utils (antes era uma funcao com if aqui)
+const ERROS_BLOQUEIO = { "23503": "O espaço (space_id) ou o usuário (created_by) informado não existe" };
 
 
 /**
@@ -268,7 +263,7 @@ router.get("/nome/:nome", async function (req, res) {
  *               $ref: '#/components/schemas/Erro'
  */
 router.get("/data/:data", async function (req, res) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data) || isNaN(new Date(req.params.data))) {
+    if (!dataValida(req.params.data)) {
         return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
     }
 
@@ -396,14 +391,14 @@ router.post("/", async function (req, res) {
         // returning devolve o bloqueio criado, ja com o id gerado pelo banco
         const resultado = await pool.query(
             `INSERT INTO space_blocks (space_id, start_datetime, end_datetime, reason, created_by)
-             VALUES ($1, $2::timestamp AT TIME ZONE '${FUSO}', $3::timestamp AT TIME ZONE '${FUSO}', $4, $5)
+             VALUES ($1, ${noFuso("$2")}, ${noFuso("$3")}, $4, $5)
              RETURNING ${COLUNAS}`,
             [dados.space_id, dados.start_datetime, dados.end_datetime, dados.reason.trim(), dados.created_by]
         );
 
         res.status(201).json(resultado.rows[0]); // 201 = criado
     } catch (err) {
-        responderErroBloqueio(res, err);
+        responderErro(res, err, ERROS_BLOQUEIO);
     }
 });
 
@@ -485,8 +480,8 @@ router.put("/:id", async function (req, res) {
         const resultado = await pool.query(
             `UPDATE space_blocks
                 SET space_id = $1,
-                    start_datetime = $2::timestamp AT TIME ZONE '${FUSO}',
-                    end_datetime   = $3::timestamp AT TIME ZONE '${FUSO}',
+                    start_datetime = ${noFuso("$2")},
+                    end_datetime   = ${noFuso("$3")},
                     reason = $4, created_by = $5
               WHERE id = $6
               RETURNING ${COLUNAS}`,
@@ -495,7 +490,7 @@ router.put("/:id", async function (req, res) {
 
         res.json(resultado.rows[0]);
     } catch (err) {
-        responderErroBloqueio(res, err);
+        responderErro(res, err, ERROS_BLOQUEIO);
     }
 });
 

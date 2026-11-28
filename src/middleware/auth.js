@@ -3,6 +3,7 @@
 //   verificarToken  -> confere o JWT e descobre QUEM é (id + role)
 //   exigirRole(...) -> confere se a role dessa pessoa pode usar a rota
 const jwt = require("jsonwebtoken");
+const { idValido } = require("../utils/validacoes"); // paulo: conferencia de id que antes era repetida aqui
 
 // mesmos valores do enum user_role do banco
 const ROLES = ["ADMIN", "CLIENT", "RECEPTION"];
@@ -97,7 +98,7 @@ async function recepcaoSoClientes(req, res, next) {
 
   // PUT /clients/update/:id e DELETE /clients/delete/:id: o usuário alvo tem que ser CLIENT
   const id = Number(req.path.split("/").pop());
-  if (!Number.isInteger(id) || id <= 0) return next();
+  if (!idValido(id)) return next();
   try {
     const { pool } = require("../config/db");
     const alvo = await pool.query("SELECT role FROM users WHERE id = $1", [id]);
@@ -132,7 +133,7 @@ async function clienteSoNaPropriaReserva(req, res, next) {
 
   const doCaminho = req.path.match(/^\/reserva\/(\d+)/);
   const bookingId = Number(doCaminho ? doCaminho[1] : req.body?.booking_id);
-  if (!Number.isInteger(bookingId) || bookingId <= 0) return next(); // a propria rota responde o 400
+  if (!idValido(bookingId)) return next(); // a propria rota responde o 400
 
   try {
     const { pool } = require("../config/db");

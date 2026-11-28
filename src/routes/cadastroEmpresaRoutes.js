@@ -108,8 +108,7 @@ router.post("/", async function (req, res) {
   } catch (err) {
     // se deu qualquer erro no meio, desfaz tudo (nao fica empresa sem conta)
     await client.query("ROLLBACK").catch(() => {});
-    if (err.code === "23505") return res.status(409).json({ erro: "CNPJ, e-mail ou CPF já cadastrado." });
-    responderErro(res, err);
+    responderErro(res, err, { "23505": "CNPJ, e-mail ou CPF já cadastrado." });
   } finally {
     client.release();
   }

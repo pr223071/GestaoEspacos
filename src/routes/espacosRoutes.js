@@ -1,6 +1,8 @@
 const express = require("express"); // importa o express
 const { pool } = require("../config/db"); // cria uma intancia pra usar as funções do banco
 const { responderErro } = require("../utils/banco");
+// paulo: conversao do id da url agora vem do utils (antes cada rota fazia Number + isInteger)
+const { lerId } = require("../utils/validacoes");
 
 // cria uma instância do roteador do Express
 const router = express.Router();
@@ -133,7 +135,7 @@ router.get("/spaces", async function (req, res) {
     }
     res.json(resultado.rows);
   } catch (err) {
-    res.status(500).json({ error: "erro ao buscar os espaço" });
+    responderErro(res, err, { padrao: "erro ao buscar os espaço" });
   }
 });
 
@@ -179,7 +181,7 @@ router.get("/spaces/name/:name", async function (req, res) {
     }
     res.json(resultado.rows);
   } catch (err) {
-    res.status(500).json({ error: "erro ao buscar o espaço" });
+    responderErro(res, err, { padrao: "erro ao buscar o espaço" });
   }
 });
 
@@ -229,7 +231,7 @@ router.get("/spaces/type/:type", async function (req, res) {
     }
     res.json(resultado.rows);
   } catch (err) {
-    res.status(500).json({ error: "erro ao buscar o espaço" });
+    responderErro(res, err, { padrao: "erro ao buscar o espaço" });
   }
 });
 
@@ -266,9 +268,9 @@ router.get("/spaces/type/:type", async function (req, res) {
 router.get("/spaces/id/:id", async function (req, res) {
   try {
     //verifica se o numero é valido
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id)) {
-      return res.status(400).json({ errr: "informe um valor valido" });
+    const id = lerId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ erro: "informe um valor valido" });
     }
     const resultado = await pool.query(
       `SELECT ${COLUNAS} FROM spaces WHERE id = $1`,
@@ -281,7 +283,7 @@ router.get("/spaces/id/:id", async function (req, res) {
     }
     res.json(resultado.rows);
   } catch (err) {
-    res.status(500).json({ error: "erro ao buscar o espaço" });
+    responderErro(res, err, { padrao: "erro ao buscar o espaço" });
   }
 });
 
@@ -339,7 +341,7 @@ router.get("/spaces/status/:status", async function (req, res) {
     }
     res.json(resultado.rows);
   } catch (err) {
-    res.status(500).json({ error: "erro ao buscar o espaço" });
+    responderErro(res, err, { padrao: "erro ao buscar o espaço" });
   }
 });
 
@@ -459,8 +461,8 @@ router.post("/spaces", async function (req, res) {
 router.put("/spaces/update/:id", async function (req, res) {
   try {
     // transforma o id em inteiro e verifica se é valido
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = lerId(req.params.id);
+    if (!id) {
       return res.status(400).json({ erro: "informe um valor valido" });
     }
 
@@ -585,8 +587,8 @@ router.put("/spaces/update/:id", async function (req, res) {
 router.delete("/spaces/delete/:id", async function (req, res) {
   try {
     // transforma o id em inteiro e verifica se é valido
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = lerId(req.params.id);
+    if (!id) {
       return res.status(400).json({ erro: "informe um valor valido" });
     }
 
@@ -609,8 +611,8 @@ router.delete("/spaces/delete/:id", async function (req, res) {
 
 // Equipamentos vinculados ao espaço (cadastro/edição no modal de espaços).
 router.get("/spaces/:id/equipment", async (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0)
+  const id = lerId(req.params.id);
+  if (!id)
     return res.status(400).json({ erro: "Informe um id válido." });
   try {
     const result = await pool.query(
@@ -625,9 +627,9 @@ router.get("/spaces/:id/equipment", async (req, res) => {
 
 //lista de equipamentos do espaço.
 router.put("/spaces/:id/equipment", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = lerId(req.params.id);
   const items = req.body?.equipment;
-  if (!Number.isInteger(id) || id <= 0)
+  if (!id)
     return res.status(400).json({ erro: "Informe um id válido." });
   if (!Array.isArray(items))
     return res.status(400).json({ erro: "equipment deve ser uma lista." });
@@ -680,8 +682,8 @@ router.put("/spaces/:id/equipment", async (req, res) => {
 
 // Retorna os horários semanais em que um espaço pode ser reservado.
 router.get("/spaces/:id/availability", async (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
+  const id = lerId(req.params.id);
+  if (!id) {
     return res.status(400).json({ erro: "Informe um id válido." });
   }
   try {
@@ -746,11 +748,11 @@ router.get("/spaces/:id/availability", async (req, res) => {
  *         description: Erro interno
  */
 router.put("/spaces/:id/availability", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = lerId(req.params.id);
   const horarios = req.body?.availability;
 
   // Valida o ID do espaço.
-  if (!Number.isInteger(id) || id <= 0) {
+  if (!id) {
     return res.status(400).json({
       erro: "Informe um id válido.",
     });

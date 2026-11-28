@@ -22,6 +22,7 @@ const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
 const { cpfValido, cnpjValido } = require("../utils/documentos");  // validacao de cpf e cnpj
+const { FUSO, dataValida } = require("../utils/datas");             // paulo: fuso e validacao de data (AAAA-MM-DD)
 
 // o router agrupa as rotas deste arquivo; no index.js ele e ligado ao caminho "/empresas"
 const router = express.Router();
@@ -238,7 +239,7 @@ router.get("/nome/:nome", async function (req, res) {
  */
 router.get("/data/:data", async function (req, res) {
     // confere o formato antes de ir ao banco
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.data)) return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
+    if (!dataValida(req.params.data)) return res.status(400).json({ erro: "Data inválida. Use o formato AAAA-MM-DD" });
 
     try {
         // o created_at guarda data e hora; aqui comparamos so a parte da data
@@ -246,7 +247,7 @@ router.get("/data/:data", async function (req, res) {
         // as 22h apareceria no dia seguinte, porque o banco guarda em utc)
         const resultado = await pool.query(
             `SELECT ${COLUNAS} FROM companies
-              WHERE (created_at AT TIME ZONE 'America/Sao_Paulo')::date = $1
+              WHERE (created_at AT TIME ZONE '${FUSO}')::date = $1
               ORDER BY id`,
             [req.params.data]
         );
@@ -363,8 +364,7 @@ router.post("/", async function (req, res) {
         res.status(201).json(resultado.rows[0]); 
     } catch (err) {
     
-        if (err.code === "23505") return res.status(409).json({ erro: "Já existe uma empresa com esse CNPJ" });
-        responderErro(res, err);
+        responderErro(res, err, { "23505": "Já existe uma empresa com esse CNPJ" });
     }
 });
 
@@ -448,8 +448,7 @@ router.put("/:id", async function (req, res) {
         res.json(resultado.rows[0]);
     } catch (err) {
       
-        if (err.code === "23505") return res.status(409).json({ erro: "CNPJ já usado por outra empresa" });
-        responderErro(res, err);
+        responderErro(res, err, { "23505": "CNPJ já usado por outra empresa" });
     }
 });
 
@@ -502,8 +501,7 @@ router.delete("/:id", async function (req, res) {
         // regra do banco: todo cliente precisa ter cpf ou empresa
         // se um cliente so e identificado por esta empresa, ao apaga-la ele ficaria
         // sem identificacao; o banco recusa (codigo 23514) e respondemos 409
-        if (err.code === "23514") return res.status(409).json({ erro: "A empresa tem clientes sem CPF vinculados a ela. Cadastre o CPF deles ou remova-os antes" });
-        responderErro(res, err);
+        responderErro(res, err, { "23514": { status: 409, erro: "A empresa tem clientes sem CPF vinculados a ela. Cadastre o CPF deles ou remova-os antes" } });
     }
 });
 

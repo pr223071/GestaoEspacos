@@ -1,6 +1,8 @@
 const express = require("express"); // importa o express
 const { pool } = require("../config/db"); // cria uma intancia pra usar as funções do banco
 const { responderErro } = require("../utils/banco");
+// paulo: conversao de id agora vem do utils (antes cada rota fazia Number + isInteger)
+const { idValido, lerId } = require("../utils/validacoes");
 const {
   limparEmail,
   soNumeros,
@@ -190,7 +192,7 @@ router.get("/clients", async function (req, res) {
     res.json(resultado.rows); // retorna o resultado da query em formato json
   } catch (error) {
     console.error("Erro ao buscar clientes:", error); //print no console do erro
-    res.status(500).json({ error: "Erro ao buscar clientes" }); //retorna um json com o status 500 e a mensagem de erro
+    responderErro(res, error, { padrao: "Erro ao buscar clientes" }); // paulo: agora usa o tratamento de erro do utils (status certo + mensagem)
   }
 });
 
@@ -280,15 +282,15 @@ router.get("/clients/id/:id", async function (req, res) {
   //"[Number(req.params.id)]" acessa o id vindo da url e NUmber transforma ele em INT
   try {
     // trsnforma o id em inteiro
-    const id = Number(req.params.id);
+    const id = lerId(req.params.id);
     //verifica se id é um inteiro ou se é um numero maior que 0, se não da erro
-    if (!Number.isInteger(id) || id < 0) {
+    if (!id) {
       return res.status(400).json({ erro: "informe um valor valido" });
     }
 
     const resultado = await pool.query(
       `SELECT ${COLUNAS} FROM users WHERE id = $1`,
-      [Number(req.params.id)],
+      [id],
     );
 
     // se a quantidade de linhas for igual a 0, ele retorna o status 404 e a mensagem de erro em json
@@ -342,10 +344,10 @@ router.get("/clients/id/:id", async function (req, res) {
 router.put("/clients/update/:id", async (req, res) => {
   try {
     // trsnforma o id em inteiro
-    const id = Number(req.params.id);
+    const id = lerId(req.params.id);
 
     //verifica se id é um inteiro ou se é um numero maior que 0, se não da erro
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!id) {
       return res.status(400).json({ erro: "informe um valor valido" });
     }
 
@@ -392,7 +394,7 @@ router.put("/clients/update/:id", async (req, res) => {
     let empresa = null;
     if (company_id !== undefined) {
       empresa = Number(company_id);
-      if (!Number.isInteger(empresa) || empresa <= 0) {
+      if (!idValido(empresa)) {
         return res.status(400).json({ erro: "informe um company_id valido" });
       }
     }
@@ -493,8 +495,8 @@ router.put("/clients/update/:id", async (req, res) => {
 //DELETA UM USUARIO
 router.delete("/clients/delete/:id", async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = lerId(req.params.id);
+    if (!id) {
       return res.status(400).json({ erro: "informe um valor valido" });
     }
 
@@ -852,7 +854,7 @@ router.post("/clients", async function (req, res) {
     let empresa = null;
     if (company_id !== undefined && company_id !== null && company_id !== "") {
       empresa = Number(company_id);
-      if (!Number.isInteger(empresa) || empresa <= 0) {
+      if (!idValido(empresa)) {
         return res.status(400).json({ erro: "informe um company_id valido" });
       }
     }
