@@ -1,3 +1,28 @@
+### 0. criar o banco (so na primeira vez)
+
+os scripts tao na pasta **/GestaoEspacos/banco** (precisa do PostgreSQL instalado)
+
+- **01_estrutura.sql** -> cria o schema sgec com as tabelas, funçoes e triggers
+- **02_dados.sql** -> coloca os dados de exemplo (usuarios, salas, reservas...)
+
+pelo pgAdmin: cria um banco chamado **sgec**, abre o Query Tool nele, abre o 01 e executa (F5), depois o 02
+
+pelo terminal (dentro de /GestaoEspacos/banco):
+
+```
+createdb -U postgres sgec
+psql -U postgres -d sgec -f 01_estrutura.sql
+psql -U postgres -d sgec -f 02_dados.sql
+```
+
+depois confere o **.env** (na raiz do /GestaoEspacos): o `PGPASSWORD` tem que ser a senha do postgres da sua maquina
+
+contas pra entrar (senha **1234** em todas): adm `gestao@sgec.edu.br` · recepçao `funcionario@sgec.edu.br` · cliente `cliente@sgec.edu.br`
+
+**instalar as bibliotecas (so na primeira vez):** roda **"npm install"** dentro de /GestaoEspacos e de novo dentro de /GestaoEspacos/frontend
+
+---
+
 ### abra 2 terminais
 
 um dentro em -> /GestaoEspacos
