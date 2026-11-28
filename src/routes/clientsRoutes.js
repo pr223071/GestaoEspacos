@@ -353,7 +353,9 @@ router.put("/clients/update/:id", async (req, res) => {
     const { name, password_hash, role, company_id, is_active } = req.body;
     const email = limparEmail(req.body.email); // e-mail padronizado
     // cpf e telefone ficam só com números no banco (aceita "529.982.247-25" ou "52998224725")
-    const cpf = soNumeros(req.body.cpf);
+    // paulo: se o cpf vier vazio na edicao, mantem o que ja ta no banco (o COALESCE la embaixo cuida disso)
+    // antes dava "informe o CPF" e nao deixava editar quem foi criado sem cpf (a marina e o rafael do banco)
+    const cpf = soNumeros(req.body.cpf) || undefined;
     const phone = soNumeros(req.body.phone);
 
     //se não vier nenhum campo, retorna erro
@@ -606,7 +608,8 @@ router.put("/perfil", async (req, res) => {
     const id = req.usuario.id;
     const { name, password, senha_atual } = req.body;
     const email = limparEmail(req.body.email);
-    const cpf = soNumeros(req.body.cpf);
+    // paulo: cpf vazio no proprio perfil = mantem o que ja ta no banco (mesma ideia da rota de cima)
+    const cpf = soNumeros(req.body.cpf) || undefined;
     const phone = soNumeros(req.body.phone);
 
     if (
