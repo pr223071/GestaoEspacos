@@ -37,8 +37,9 @@ const INTERVALO = 20 * 1000; // de quanto em quanto tempo olha a fila (20 segund
 const POR_VEZ = 20; // quantos e-mails manda em cada rodada, no maximo
 const PASTA_TESTE = path.join(__dirname, "../../emails-teste"); // onde salva no modo teste
 
-// se tem SMTP_HOST no .env.email é modo de verdade, senao é modo teste
-const modoReal = Boolean(process.env.SMTP_HOST);
+// se tem SMTP_HOST e a senha (SMTP_PASS) no .env.email é modo de verdade, senao é modo teste
+// (se a senha tiver vazia continua no teste, senao ficava dando erro de login a cada 20s)
+const modoReal = Boolean(process.env.SMTP_HOST && process.env.SMTP_PASS);
 
 // o "transporter" é quem efetivamente entrega o e-mail
 // no modo real conecta no servidor smtp; no modo teste so gera o arquivo do e-mail (streamTransport)
