@@ -638,9 +638,15 @@ router.put('/:id/cancelar', async (req, res) => {
  *         schema: { type: integer }
  *     responses:
  *       200: { description: Reserva excluída }
+ *       403: { description: Só a recepção ou o gestor podem excluir }
  *       404: { description: Reserva não encontrada }
  */
 router.delete('/:id', async (req, res) => {
+    // paulo: antes qualquer um logado apagava qualquer reserva chamando a api direto (testei com o cliente e deu 200)
+    // agora so a recepçao e o adm excluem. o cliente nao apaga, ele cancela pela rota /reservas/:id/cancelar
+    if (!ehEquipe(req)) {
+        return res.status(403).json({ erro: 'Só a recepção ou o gestor podem excluir reservas. Para desistir, cancele a reserva.' });
+    }
     try {
         const id = lerId(req.params.id);
         if (!id) return res.status(400).json({ erro: 'ID inválido.' });
