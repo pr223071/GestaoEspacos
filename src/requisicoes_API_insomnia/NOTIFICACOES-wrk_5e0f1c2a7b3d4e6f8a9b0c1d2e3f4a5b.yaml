@@ -154,7 +154,7 @@ collection:
         {
         	"user_id": 4,
         	"booking_id": 14,
-        	"channel": "WHATSAPP",
+        	"channel": "EMAIL",
         	"subject": "Lembrete da sua reserva",
         	"message": "Lembrete: sua reserva da Sala Ipe e amanha as 09:00. Leve o QR Code."
         }

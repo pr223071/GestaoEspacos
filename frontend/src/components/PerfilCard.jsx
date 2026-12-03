@@ -85,12 +85,11 @@ function PerfilCard({ onFechar, onAtualizado }) {
     e.preventDefault();
     setErro("");
 
-    // paulo: confere os digitos do cpf (antes so via se tinha 11 numeros)
-    // se ficou vazio (conta criada sem cpf) deixa passar, o back mantem como ta
+   
     if (soNumeros(form.cpf) && !cpfValido(form.cpf)) return setErro("CPF inválido: confira os números");
     const tel = soNumeros(form.phone).length;
     if (tel !== 10 && tel !== 11) return setErro("Telefone inválido: informe o DDD + número");
-    // paulo: minimo de 4 caracteres, igual no cadastro, na tela de usuarios e no back
+    //  minimo de 4 caracteres, igual no cadastro, na tela de usuarios e no back
     if (form.password && form.password.length < 4) return setErro("A nova senha deve ter pelo menos 4 caracteres");
     if (form.password && !form.senha_atual) return setErro("Informe a senha atual para trocar a senha");
 
@@ -221,7 +220,7 @@ function PerfilCard({ onFechar, onAtualizado }) {
             <div className="perfil-linha">
               <label>
                 CPF
-                {/* paulo: so obrigatorio se a pessoa ja tinha cpf (a conta da marina, adm, foi criada sem) */}
+                {/*  so obrigatorio se a pessoa ja tinha cpf (a conta da marina, adm, foi criada sem) */}
                 <input name="cpf" inputMode="numeric" maxLength={14} placeholder="000.000.000-00"
                   value={form.cpf} onChange={alterar} required={Boolean(perfil?.cpf)} />
               </label>

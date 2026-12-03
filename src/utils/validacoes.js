@@ -1,5 +1,5 @@
 // =====================================================================
-// conversoes de id usadas nas rotas - paulo
+// conversoes de id usadas nas rotas 
 //
 // quase toda rota fazia "Number(req.params.id)" e depois "Number.isInteger(id) || id <= 0"
 // cada uma de um jeito (umas com < 0, outras com <= 0, outras sem conferir). agora é uma funcao so

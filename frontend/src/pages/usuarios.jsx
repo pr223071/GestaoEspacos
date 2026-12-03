@@ -229,7 +229,7 @@ function Usuarios() {
           </div>
 
           <div className="gestao-campo">
-            {/* paulo: o cpf so é obrigatorio pra cadastrar. na edicao pode ficar vazio
+            {/*  o cpf so é obrigatorio pra cadastrar. na edicao pode ficar vazio
                 (a marina e o rafael do banco foram criados sem cpf e antes nao dava pra editar eles) */}
             <label htmlFor="cpf">CPF {editandoId === null ? "*" : "(se vazio, mantém o atual)"}</label>
             <input

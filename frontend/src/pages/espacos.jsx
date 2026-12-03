@@ -108,7 +108,7 @@ function Espacos() {
   }, [navigate]);
 
   useEffect(() => {
-    // paulo: chamo dentro de uma funçao async pro lint parar de reclamar de setState direto no useEffect
+    //  chamo dentro de uma funçao async pro lint parar de reclamar de setState direto no useEffect
     (async () => {
       await carregarEspacos();
     })();

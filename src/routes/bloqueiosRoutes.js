@@ -1,5 +1,5 @@
 // =====================================================================
-// rotas de bloqueios - paulo
+// rotas de bloqueios - 
 //
 // parte da matriz de disponibilidade: a especificacao pede "janelas permitidas...
 // e bloqueios para manutencao ou eventos internos"
@@ -24,7 +24,7 @@
 const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco (criada pelo enzo)
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
-// paulo: o fuso, o formato das datas e a validaçao de data agora vem do utils/datas (antes tava tudo aqui dentro)
+//  o fuso, o formato das datas e a validaçao de data agora vem do utils/datas (antes tava tudo aqui dentro)
 const { FUSO, dataLocal, noFuso, dataValida, dataHoraValida } = require("../utils/datas");
 
 // o router agrupa as rotas deste arquivo; no index.js ele e ligado ao caminho "/bloqueios"
@@ -77,7 +77,7 @@ async function reservasNoPeriodo(dados) {
 
 // erros do banco que tem mensagem propria nesta tabela
 //   23503 = chave estrangeira -> o space_id ou o created_by nao existe -> 400
-// paulo: agora so passa a mensagem pro responderErro do utils (antes era uma funcao com if aqui)
+//  agora so passa a mensagem pro responderErro do utils (antes era uma funcao com if aqui)
 const ERROS_BLOQUEIO = { "23503": "O espaço (space_id) ou o usuário (created_by) informado não existe" };
 
 
@@ -85,7 +85,7 @@ const ERROS_BLOQUEIO = { "23503": "O espaço (space_id) ou o usuário (created_b
  * @swagger
  * tags:
  *   name: Bloqueios
- *   description: Bloqueios de espaços para manutenção ou eventos internos - Paulo
+ *   description: Bloqueios de espaços para manutenção ou eventos internos 
  *
  * components:
  *   schemas:
@@ -372,7 +372,7 @@ router.post("/", async function (req, res) {
         start_datetime,
         end_datetime,
         reason,
-        // paulo: quem criou agora vem do login (token), nao do corpo; assim ninguem cria bloqueio no nome de outro
+        //  quem criou agora vem do login (token), nao do corpo; assim ninguem cria bloqueio no nome de outro
         created_by: Number(req.usuario?.id) || null
     };
 
@@ -464,7 +464,7 @@ router.put("/:id", async function (req, res) {
             start_datetime: start_datetime !== undefined ? start_datetime : bloqueio.start_datetime,
             end_datetime: end_datetime !== undefined ? end_datetime : bloqueio.end_datetime,
             reason: reason !== undefined ? reason : bloqueio.reason,
-            // paulo: editar nao troca quem criou o bloqueio (fica o original)
+            //  editar nao troca quem criou o bloqueio (fica o original)
             created_by: bloqueio.created_by
         };
 

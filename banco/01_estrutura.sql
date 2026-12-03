@@ -66,9 +66,7 @@ CREATE TYPE sgec.booking_status AS ENUM (
 --
 
 CREATE TYPE sgec.notification_channel AS ENUM (
-    'EMAIL',
-    'WHATSAPP',
-    'TELEGRAM'
+    'EMAIL'
 );
 
 

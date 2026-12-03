@@ -3,7 +3,7 @@
 //   verificarToken  -> confere o JWT e descobre QUEM é (id + role)
 //   exigirRole(...) -> confere se a role dessa pessoa pode usar a rota
 const jwt = require("jsonwebtoken");
-const { idValido } = require("../utils/validacoes"); // paulo: conferencia de id que antes era repetida aqui
+const { idValido } = require("../utils/validacoes"); //  conferencia de id que antes era repetida aqui
 
 // mesmos valores do enum user_role do banco
 const ROLES = ["ADMIN", "CLIENT", "RECEPTION"];
@@ -109,7 +109,7 @@ async function recepcaoSoClientes(req, res, next) {
   }
 }
 
-// paulo: notificaçoes
+//  notificaçoes
 // antes qualquer um logado via as notificaçoes de todo mundo (com nome, e-mail e mensagem)
 // agora o cliente so ve as dele: GET /notificacoes/minhas ou /notificacoes/usuario/<o id dele>
 // o resto (listar todas, criar aviso, editar, apagar) fica so pra recepçao e adm
@@ -122,7 +122,7 @@ function soAsMinhasNotificacoes(req, res, next) {
   return res.status(403).json({ erro: "Você só pode ver as suas próprias notificações." });
 }
 
-// paulo: equipamentos da reserva
+//  equipamentos da reserva
 // o cliente so pode colocar, mudar ou tirar equipamento da reserva DELE
 // pego o id da reserva do corpo (POST) ou do caminho (/reserva/15/equipamento/3) e confiro o dono no banco
 // GET e as rotas de cadastro de equipamento (/equipamentos) passam direto, elas tem a regra delas no index.js

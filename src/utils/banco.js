@@ -24,7 +24,7 @@ function erroDoBanco(err) {
 // responde o erro do banco com o status certo (409, 400...) ou 500 se for um erro inesperado
 // (e chamada dentro do "catch" de todas as rotas)
 //
-// paulo: antes cada rota que queria uma mensagem propria fazia a sua funcao
+//  antes cada rota que queria uma mensagem propria fazia a sua funcao
 // (responderErroBloqueio, responderErroDisponibilidade, erroBanco das reservas...) com um monte de
 // "if (err.code === ...)". agora da pra passar as mensagens direto aqui, pelo codigo do erro:
 //   responderErro(res, err, { "23503": "O espaço informado não existe" })

@@ -1,5 +1,5 @@
 // =====================================================================
-// CADASTRO PÚBLICO DE EMPRESA (pessoa jurídica) - paulo
+// CADASTRO PÚBLICO DE EMPRESA (pessoa jurídica) 
 //
 // o trabalho pede que o solicitante possa ser pessoa fisica (cpf) OU empresa
 // (cnpj, dados da empresa e responsavel legal). o back ja tinha a tabela de

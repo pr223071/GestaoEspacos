@@ -1,11 +1,10 @@
-// =====================================================================
 // LEITOR DE QR CODE PELA CAMERA (usado na tela de check-in)
 // abre a webcam do notebook, o cliente mostra o qr do celular na frente
 // e assim que reconhece, devolve o codigo pra tela de check-in buscar a reserva
 // recebe 2 coisas da tela de check-in:
 //   onLer(codigo) -> chamado quando achou um qr
 //   onFechar()    -> chamado quando fecha sem ler (X, esc ou clicando fora)
-// =====================================================================
+
 
 // useRef guarda o elemento <video> pra eu conseguir mexer nele direto
 import { useEffect, useRef, useState } from 'react';
@@ -51,7 +50,7 @@ function LeitorQrCamera({ onLer, onFechar }) {
     async function ligar() {
       // camera so funciona em localhost ou https, e o navegador precisa ter suporte
       if (!navigator.mediaDevices?.getUserMedia) {
-        setErro('Esse navegador não deixa usar a câmera. Use o leitor USB ou digite o código.');
+        setErro('Esse navegador não deixa usar a câmera. Digite o código que aparece embaixo do QR.');
         return;
       }
       try {

@@ -1,10 +1,7 @@
-/* =========================================================
-   TELA DE ENTRADA (login + cadastro) — pages/auth.jsx
+/* TELA DE ENTRADA (login + cadastro) — pages/auth.jsx
    modo login  = preto, painel da logo à ESQUERDA, form à direita
    modo signup = branco, painel da logo à DIREITA, form à esquerda
-   ========================================================= */
-
-/* duração e curva de todas as animações da troca */
+   /* duração e curva de todas as animações da troca */
 .auth {
   --tempo: 0.9s;
   --curva: cubic-bezier(0.77, 0, 0.18, 1);
@@ -426,7 +423,7 @@
   }
 }
 
-/* ---------- TIPO DE CADASTRO: PESSOA FÍSICA / EMPRESA (paulo) ---------- */
+/* ---------- TIPO DE CADASTRO: PESSOA FÍSICA / EMPRESA  ---------- */
 /* dois botoes lado a lado tipo "abas"; o escolhido fica com o fundo do botao principal */
 .auth-tipo {
   display: inline-flex;

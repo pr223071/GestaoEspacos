@@ -1,6 +1,3 @@
-// =====================================================================
-// rotas de check-in / check-out (qr code) - paulo
-//
 // melhoria pedida na especificacao: "fluxo de check-in via qr code: geracao
 // automatizada de qr code temporario enviado por e-mail apos aprovacao da
 // reserva para validacao presencial na recepcao". usada pelo perfil recepcao
@@ -29,7 +26,7 @@
 const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco (criada pelo enzo)
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
-// paulo: o fuso e o formato das datas agora vem do utils/datas (antes cada rota tinha o seu)
+// : o fuso e o formato das datas agora vem do utils/datas (antes cada rota tinha o seu)
 const { FUSO, dataLocal, dataValida } = require("../utils/datas");
 
 // o router agrupa as rotas deste arquivo; no index.js ele e ligado ao caminho "/checkins"
@@ -111,7 +108,7 @@ function limpar(checkin) {
  * @swagger
  * tags:
  *   name: Check-ins
- *   description: Check-in e check-out presencial pelo QR Code da reserva aprovada (perfil Recepção) - Paulo
+ *   description: Check-in e check-out presencial pelo QR Code da reserva aprovada (perfil Recepção) - 
  *
  * components:
  *   schemas:
@@ -463,7 +460,7 @@ router.get("/token/:qr_token", async function (req, res) {
  */
 router.post("/token/:qr_token/entrada", async function (req, res) {
     const token = req.params.qr_token;
-    // paulo: quem validou agora vem do login (token), nao do corpo; assim ninguem registra no nome de outro
+    //  quem validou agora vem do login (token), nao do corpo; assim ninguem registra no nome de outro
     const validatedBy = Number(req.usuario?.id);
 
     if (!tokenValido(token)) return res.status(400).json({ erro: "QR Code inválido: não é um código do SGEC" });
@@ -553,7 +550,7 @@ router.post("/token/:qr_token/entrada", async function (req, res) {
  */
 router.post("/token/:qr_token/saida", async function (req, res) {
     const token = req.params.qr_token;
-    // paulo: quem validou agora vem do login (token), nao do corpo; assim ninguem registra no nome de outro
+    //  quem validou agora vem do login (token), nao do corpo; assim ninguem registra no nome de outro
     const validatedBy = Number(req.usuario?.id);
 
     if (!tokenValido(token)) return res.status(400).json({ erro: "QR Code inválido: não é um código do SGEC" });

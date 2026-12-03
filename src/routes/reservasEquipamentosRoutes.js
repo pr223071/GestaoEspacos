@@ -25,7 +25,7 @@
 const express = require("express");
 const { pool } = require("../config/db");
 const { responderErro, semAcento } = require("../utils/banco");
-// paulo: o formato das datas e a conferencia de id agora vem dos utils (antes tavam aqui dentro)
+//  o formato das datas e a conferencia de id agora vem dos utils (antes tavam aqui dentro)
 const { dataLocal } = require("../utils/datas");
 const { idValido } = require("../utils/validacoes");
 
@@ -131,7 +131,7 @@ async function conferirRegras(dados) {
 }
 
 // erros do banco que tem mensagem propria nesta tabela
-// paulo: agora so passa a mensagem pro responderErro do utils (antes era uma funcao com if aqui)
+//  agora so passa a mensagem pro responderErro do utils (antes era uma funcao com if aqui)
 const ERROS_ITEM = {
   "23505": "Esse equipamento já está nessa reserva. Use PUT para mudar a quantidade",
 };
@@ -771,7 +771,7 @@ async function inserirEquipamento(db, spaceId, dados) {
 // erros do banco que tem mensagem propria no cadastro de equipamentos
 //   23505 = nome repetido no mesmo espaco -> 409
 //   23503 = equipamento ja pedido em alguma reserva (chave estrangeira) -> 409
-// paulo: mesmo esquema, so as mensagens (o 23503 aqui é 409 e nao o 400 padrao)
+//  mesmo esquema, so as mensagens (o 23503 aqui é 409 e nao o 400 padrao)
 const ERROS_EQUIPAMENTO = {
   "23505": "Esse espaço já tem um equipamento com esse nome",
   "23503": {

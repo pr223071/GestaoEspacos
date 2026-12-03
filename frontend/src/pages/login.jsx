@@ -109,7 +109,7 @@ function Login({ emailCadastrado }) {
                 {mostrarSenha ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
-            {/* paulo: tirei o botao "Esqueceu?" pq ele nao fazia nada (nao existe tela de recuperar senha) */}
+            {/*  tirei o botao "Esqueceu?" pq ele nao fazia nada (nao existe tela de recuperar senha) */}
           </div>
         </div>
 

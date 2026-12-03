@@ -495,7 +495,7 @@
   text-align: center;
 }
 
-/* ===== EQUIPAMENTOS PEDIDOS NA GESTAO DE RESERVAS (paulo) ===== */
+/* ===== EQUIPAMENTOS PEDIDOS NA GESTAO DE RESERVAS  ===== */
 /* linha pequena embaixo do nome da sala tipo "+ 1x Projetor" */
 .gestao-equip {
   display: block;
@@ -504,7 +504,7 @@
   font-size: 12px;
 }
 
-/* ===== HORÁRIOS NO CADASTRO DE SALAS (paulo) ===== */
+/* ===== HORÁRIOS NO CADASTRO DE SALAS  ===== */
 /* caixa com os 7 dias, cada linha: [x] dia  |  abre  até  fecha */
 .gestao-horarios {
   margin: 0;

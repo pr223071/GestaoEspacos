@@ -1,7 +1,7 @@
 const express = require("express"); // importa o express
 const { pool } = require("../config/db"); // cria uma intancia pra usar as funções do banco
 const { responderErro } = require("../utils/banco");
-// paulo: conversao de id agora vem do utils (antes cada rota fazia Number + isInteger)
+//  conversao de id agora vem do utils (antes cada rota fazia Number + isInteger)
 const { idValido, lerId } = require("../utils/validacoes");
 const {
   limparEmail,
@@ -192,7 +192,7 @@ router.get("/clients", async function (req, res) {
     res.json(resultado.rows); // retorna o resultado da query em formato json
   } catch (error) {
     console.error("Erro ao buscar clientes:", error); //print no console do erro
-    responderErro(res, error, { padrao: "Erro ao buscar clientes" }); // paulo: agora usa o tratamento de erro do utils (status certo + mensagem)
+    responderErro(res, error, { padrao: "Erro ao buscar clientes" }); //: agora usa o tratamento de erro do utils (status certo + mensagem)
   }
 });
 
@@ -355,7 +355,7 @@ router.put("/clients/update/:id", async (req, res) => {
     const { name, password_hash, role, company_id, is_active } = req.body;
     const email = limparEmail(req.body.email); // e-mail padronizado
     // cpf e telefone ficam só com números no banco (aceita "529.982.247-25" ou "52998224725")
-    // paulo: se o cpf vier vazio na edicao, mantem o que ja ta no banco (o COALESCE la embaixo cuida disso)
+    //  se o cpf vier vazio na edicao, mantem o que ja ta no banco (o COALESCE la embaixo cuida disso)
     // antes dava "informe o CPF" e nao deixava editar quem foi criado sem cpf (a marina e o rafael do banco)
     const cpf = soNumeros(req.body.cpf) || undefined;
     const phone = soNumeros(req.body.phone);
@@ -610,7 +610,7 @@ router.put("/perfil", async (req, res) => {
     const id = req.usuario.id;
     const { name, password, senha_atual } = req.body;
     const email = limparEmail(req.body.email);
-    // paulo: cpf vazio no proprio perfil = mantem o que ja ta no banco (mesma ideia da rota de cima)
+    //  cpf vazio no proprio perfil = mantem o que ja ta no banco (mesma ideia da rota de cima)
     const cpf = soNumeros(req.body.cpf) || undefined;
     const phone = soNumeros(req.body.phone);
 

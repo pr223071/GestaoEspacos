@@ -1,5 +1,4 @@
-// =====================================================================
-// CALENDÁRIO DE RESERVAS - paulo
+
 // mostra a agenda de uma sala com os horarios livres e ocupados, em 3 visoes:
 //   - mês:    cada quadradinho é um dia, mostra quantos horarios ocupados e se ainda tem livre
 //   - semana: 7 colunas com os horarios de cada dia
@@ -12,12 +11,11 @@
 // o "livre" eu calculo aqui: é o horario de funcionamento tirando o que ta ocupado/bloqueado
 //
 // cores: verde = livre | vermelho = ocupado | azul = reserva sua | cinza = bloqueado
-// =====================================================================
+
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-// funçao do enzo que coloca o token e manda pro login se vencer
 import { chamarApi } from '../utils/api';
 import '../css/gestao.css';
 import '../css/calendario.css';

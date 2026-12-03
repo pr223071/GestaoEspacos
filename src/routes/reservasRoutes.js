@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { pool } = require('../config/db');
-// paulo: tratamento de erro, datas e ids agora vem dos utils (antes cada coisa tava escrita aqui dentro)
+//  tratamento de erro, datas e ids agora vem dos utils (antes cada coisa tava escrita aqui dentro)
 const { responderErro } = require('../utils/banco');
 const { FUSO, dataLocal, dataValida, periodoValido } = require('../utils/datas');
 const { lerId } = require('../utils/validacoes');
@@ -11,7 +11,7 @@ const CAMPOS_RESERVA = `
     b.id, b.space_id, s.name AS space_name, b.user_id, u.name AS user_name,
     b.start_datetime, b.end_datetime, b.attendees, b.status, b.notes,
     b.rejection_reason, b.reviewed_by, b.reviewed_at, b.created_at, b.updated_at,
-    -- paulo: lista dos equipamentos que a pessoa pediu junto com a reserva
+    --  lista dos equipamentos que a pessoa pediu junto com a reserva
     -- vem tipo [{ "id": 3, "nome": "Projetor", "quantidade": 1 }], ou [] se nao pediu nada
     -- assim a tela de minhas reservas e a gestao de reservas ja mostram sem precisar de outra chamada
     COALESCE((SELECT json_agg(json_build_object('id', e.id, 'nome', e.name, 'quantidade', be.quantity) ORDER BY e.name)
@@ -24,7 +24,7 @@ const JOINS = `
     JOIN users u ON u.id = b.user_id
 `;
 
-// paulo: mensagens dos erros do banco nas reservas (antes era a funcao erroBanco com um monte de if)
+//  mensagens dos erros do banco nas reservas (antes era a funcao erroBanco com um monte de if)
 // agora quem responde é o responderErro do utils/banco, so passando as mensagens daqui
 // o 23514 e o 22P02 mostram o texto que veio do banco (ex: "excede a capacidade do espaço")
 const ERROS_RESERVA = {
@@ -36,7 +36,7 @@ const ERROS_RESERVA = {
     padrao: 'Erro interno ao acessar as reservas.'
 };
 
-// paulo: quem pode ver as reservas
+// quem pode ver as reservas
 // antes qualquer um logado via a lista de todo mundo (com nome dos clientes) chamando a api direto
 // agora as listas gerais sao so da recepçao/adm e o cliente so ve as reservas dele
 const ehEquipe = (req) => req.usuario?.role === 'ADMIN' || req.usuario?.role === 'RECEPTION';
@@ -104,7 +104,7 @@ function soEquipe(req, res) {
  *         description: Lista de reservas
  */
 router.get('/', async (req, res) => {
-    if (!soEquipe(req, res)) return; // paulo: lista de todo mundo é so da equipe (tela de gestao de reservas)
+    if (!soEquipe(req, res)) return; //  lista de todo mundo é so da equipe (tela de gestao de reservas)
     try {
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} ORDER BY b.id`);
         res.json(result.rows);
@@ -126,7 +126,7 @@ router.get('/', async (req, res) => {
  *         description: Reservas encontradas
  */
 router.get('/nome/:nome', async (req, res) => {
-    if (!soEquipe(req, res)) return; // paulo: so equipe
+    if (!soEquipe(req, res)) return; //  so equipe
     try {
         const termo = `%${req.params.nome}%`;
         const result = await pool.query(
@@ -152,7 +152,7 @@ router.get('/nome/:nome', async (req, res) => {
  *         description: Reservas da data
  */
 router.get('/data/:data', async (req, res) => {
-    if (!soEquipe(req, res)) return; // paulo: so equipe
+    if (!soEquipe(req, res)) return; //  so equipe
     try {
         if (!dataValida(req.params.data)) {
             return res.status(400).json({ erro: 'Informe a data no formato AAAA-MM-DD.' });
@@ -183,7 +183,7 @@ router.get('/usuario/:user_id', async (req, res) => {
     try {
         const userId = lerId(req.params.user_id);
         if (!userId) return res.status(400).json({ erro: 'user_id inválido.' });
-        // paulo: o cliente so pode pedir as reservas dele mesmo (minhas reservas e a tela inicial usam essa rota)
+        //  o cliente so pode pedir as reservas dele mesmo (minhas reservas e a tela inicial usam essa rota)
         if (!ehEquipe(req) && userId !== Number(req.usuario?.id)) {
             return res.status(403).json({ erro: 'Você só pode ver as suas próprias reservas.' });
         }
@@ -265,7 +265,7 @@ router.get('/:id/qrcode', async (req, res) => {
  *       200: { description: "{ horarios, ocupados, bloqueios }" }
  *       400: { description: Datas inválidas }
  */
-// paulo: rota do calendario
+//  rota do calendario
 // a /reservas/espaco devolve o nome de quem reservou, entao fiz essa separada que so
 // diz "ocupado" (e se é sua), pro cliente ver os horarios livres sem ver os dados dos outros
 // devolve 3 listas:
@@ -326,7 +326,7 @@ router.get('/agenda/:space_id', async (req, res) => {
  *       200: { description: Reservas do espaço }
  */
 router.get('/espaco/:space_id', async (req, res) => {
-    // paulo: so equipe, pq vem o nome de quem reservou. pro cliente tem a /reservas/agenda (calendario)
+    // so equipe, pq vem o nome de quem reservou. pro cliente tem a /reservas/agenda (calendario)
     if (!soEquipe(req, res)) return;
     try {
         const spaceId = lerId(req.params.space_id);
@@ -356,7 +356,7 @@ router.get('/:id', async (req, res) => {
         if (!id) return res.status(400).json({ erro: 'ID inválido.' });
         const result = await pool.query(`SELECT ${CAMPOS_RESERVA} ${JOINS} WHERE b.id = $1`, [id]);
         if (!result.rowCount) return res.status(404).json({ erro: 'Reserva não encontrada.' });
-        // paulo: cliente so abre a reserva se for dele
+        //  cliente so abre a reserva se for dele
         if (!ehEquipe(req) && Number(result.rows[0].user_id) !== Number(req.usuario?.id)) {
             return res.status(403).json({ erro: 'Essa reserva é de outro usuário.' });
         }
@@ -380,18 +380,18 @@ router.get('/:id', async (req, res) => {
  *       409: { description: Conflito de horário }
  */
 router.post('/', async (req, res) => {
-    // paulo: agora uso um "client" so pra essa requisiçao pq a reserva e os equipamentos
+    //  agora uso um "client" so pra essa requisiçao pq a reserva e os equipamentos
     // sao gravados juntos numa transaçao (ou grava tudo, ou nao grava nada)
     const client = await pool.connect();
     try {
         const { space_id, start_datetime, end_datetime, attendees = 1, notes = null } = req.body;
         let { user_id } = req.body;
-        // paulo: o cliente so pode reservar pra ele mesmo, entao pego o id do token
+        //  o cliente so pode reservar pra ele mesmo, entao pego o id do token
         // (antes dava pra mandar o user_id de outra pessoa no corpo e reservar no nome dela)
         // recepçao e adm continuam podendo reservar pra qualquer um
         const { id: idLogado, role } = req.usuario || {};
         if (role !== 'ADMIN' && role !== 'RECEPTION') user_id = idLogado;
-        // paulo: lista de equipamentos que vem da tela de reserva, tipo [{ equipment_id: 3, quantity: 1 }]
+        //  lista de equipamentos que vem da tela de reserva, tipo [{ equipment_id: 3, quantity: 1 }]
         // é opcional, se nao vier fica vazia
         const equipamentos = Array.isArray(req.body.equipamentos) ? req.body.equipamentos : [];
         if (!space_id || !user_id || !start_datetime || !end_datetime) {
@@ -403,12 +403,12 @@ router.post('/', async (req, res) => {
         if (!Number.isInteger(Number(attendees)) || Number(attendees) < 1) {
             return res.status(400).json({ erro: 'attendees deve ser um inteiro maior que zero.' });
         }
-        // paulo: o banco deixava reservar um horario que ja passou (testei com 20/11 e entrou)
+        // o banco deixava reservar um horario que ja passou (testei com 20/11 e entrou)
         // agora o inicio tem que ser daqui pra frente
         if (new Date(start_datetime) <= new Date()) {
             return res.status(400).json({ erro: 'Não dá pra reservar um horário que já passou.' });
         }
-        // paulo: confere o formato de cada equipamento antes de ir pro banco
+        //  confere o formato de cada equipamento antes de ir pro banco
         for (const item of equipamentos) {
             const qtd = Number(item.quantity ?? 1);
             if (!Number.isInteger(Number(item.equipment_id)) || !Number.isInteger(qtd) || qtd < 1) {
@@ -427,7 +427,7 @@ router.post('/', async (req, res) => {
         );
         const reserva = result.rows[0];
 
-        // paulo: grava cada equipamento pedido, conferindo as mesmas regras da rota /reservas-equipamentos:
+        // grava cada equipamento pedido, conferindo as mesmas regras da rota /reservas-equipamentos:
         // o equipamento tem que ser dessa sala e a quantidade tem que caber no estoque
         // se algum der problema, o ROLLBACK la embaixo desfaz a reserva tambem (nao fica reserva pela metade)
         for (const item of equipamentos) {
@@ -493,9 +493,9 @@ router.put('/:id', async (req, res) => {
         if (!id) return res.status(400).json({ erro: 'ID inválido.' });
         // campos que da pra mudar pelo PUT (coloquei o reviewed_by pra salvar quem aprovou ou recusou)
         const allowed = ['space_id', 'user_id', 'start_datetime', 'end_datetime', 'attendees', 'notes', 'status', 'rejection_reason', 'reviewed_by'];
-        // paulo: copio o corpo pra poder mexer nele sem alterar o original
+        //  copio o corpo pra poder mexer nele sem alterar o original
         const body = { ...(req.body || {}) };
-        // paulo: quem aprovou/recusou agora vem do login (token), e nao do que a tela manda
+        //  quem aprovou/recusou agora vem do login (token), e nao do que a tela manda
         // antes, chamando a api direto, ficava vazio ou dava pra colocar o id de outra pessoa
         if (ehEquipe(req)) {
             if (body.status === 'APPROVED' || body.status === 'REJECTED') body.reviewed_by = Number(req.usuario.id);
@@ -507,7 +507,7 @@ router.put('/:id', async (req, res) => {
             return res.status(400).json({ erro: `Status inválido. Use: ${STATUS_VALIDOS.join(', ')}.` });
         }
         await client.query('BEGIN');
-        // paulo: avisa o banco quem ta mudando, pro historico de status gravar a pessoa certa
+        //  avisa o banco quem ta mudando, pro historico de status gravar a pessoa certa
         await client.query(`SELECT set_config('sgec.current_user_id', $1, true)`, [String(req.usuario?.id || '')]);
         const current = await client.query('SELECT * FROM bookings WHERE id = $1 FOR UPDATE', [id]);
         if (!current.rowCount) {
@@ -642,7 +642,7 @@ router.put('/:id/cancelar', async (req, res) => {
  *       404: { description: Reserva não encontrada }
  */
 router.delete('/:id', async (req, res) => {
-    // paulo: antes qualquer um logado apagava qualquer reserva chamando a api direto (testei com o cliente e deu 200)
+    //  antes qualquer um logado apagava qualquer reserva chamando a api direto (testei com o cliente e deu 200)
     // agora so a recepçao e o adm excluem. o cliente nao apaga, ele cancela pela rota /reservas/:id/cancelar
     if (!ehEquipe(req)) {
         return res.status(403).json({ erro: 'Só a recepção ou o gestor podem excluir reservas. Para desistir, cancele a reserva.' });

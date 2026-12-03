@@ -1,27 +1,16 @@
-// =====================================================================
-// rotas de notificacoes - paulo
-//
-// melhoria pedida na especificacao: "integracao de notificacoes: disparo de
-// e-mails e mensagens instantaneas (whatsapp/telegram) notificando sobre
-// mudancas de status e lembretes de reserva"
-//
+
 // como as notificacoes nascem: o proprio banco cria uma notificacao sozinho
 // (trigger) toda vez que uma reserva e criada, aprovada, recusada ou cancelada
-// ou seja, quem faz reservas nao precisa lembrar de avisar ninguem
-//
 // a tabela "notifications" funciona como uma fila:
 //   - sent_at vazio (null)  = ainda nao foi enviada
 //   - sent_at preenchido    = ja foi enviada (guarda a data/hora do envio)
-// um servico de e-mail/whatsapp le as pendentes (get /notificacoes/pendentes),
+// o servico de e-mail le as pendentes (get /notificacoes/pendentes),
 // envia e marca como enviada (put /notificacoes/:id/enviada)
-//
-// rotas:
+// rotas
 //   get    /notificacoes                   -> lista todas
 //   get    /notificacoes/pendentes         -> fila do que ainda nao foi enviado
 //   get    /notificacoes/minhas            -> as de quem ta logado (tela de notificacoes do front)
-//
 // quem pode: o cliente so ve as dele (/minhas e /usuario/<id dele>), o resto é so recepcao/adm
-// (essa regra ta no middleware soAsMinhasNotificacoes do auth.js)
 // quem manda os e-mails de verdade é o src/services/enviarEmails.js
 //   get    /notificacoes/nome/:nome        -> busca pelo nome do usuario ou pelo assunto
 //   get    /notificacoes/data/:data        -> notificacoes criadas nessa data
@@ -31,12 +20,12 @@
 //   put    /notificacoes/:id               -> corrige assunto/mensagem/canal (so antes de enviar)
 //   put    /notificacoes/:id/enviada       -> marca como enviada
 //   delete /notificacoes/:id               -> remove
-// =====================================================================
+
 
 const express = require("express");
-const { pool } = require("../config/db");                          // conexao com o banco (criada pelo enzo)
+const { pool } = require("../config/db");                          // conexao com o banco 
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
-// paulo: validaçao de data e de id agora vem dos utils
+//  validaçao de data e de id agora vem dos utils
 const { FUSO, dataValida } = require("../utils/datas");
 const { idValido } = require("../utils/validacoes");
 
@@ -44,7 +33,8 @@ const { idValido } = require("../utils/validacoes");
 const router = express.Router();
 
 // canais aceitos (sao os mesmos do tipo enum "notification_channel" do banco)
-const CANAIS = ["EMAIL", "WHATSAPP", "TELEGRAM"];
+// o envio é por e-mail, entao o unico canal é EMAIL
+const CANAIS = ["EMAIL"];
 
 // colunas devolvidas pela api; o join com users traz o nome de quem recebe
 // "sent" e calculado na hora: true se ja foi enviada
@@ -58,7 +48,7 @@ const FROM = `FROM notifications n JOIN users u ON u.id = n.user_id`;
 // (o post confere tudo; o put so confere os campos que vieram)
 function validar(dados, parcial) {
     if (!parcial || dados.channel !== undefined) {
-        if (!CANAIS.includes(dados.channel)) return { status: 400, erro: "channel precisa ser EMAIL, WHATSAPP ou TELEGRAM" };
+        if (!CANAIS.includes(dados.channel)) return { status: 400, erro: "channel precisa ser EMAIL" };
     }
     if (!parcial || dados.subject !== undefined) {
         if (!dados.subject || !String(dados.subject).trim()) return { status: 400, erro: "Informe o assunto (subject)" };
@@ -75,7 +65,7 @@ function validar(dados, parcial) {
  * @swagger
  * tags:
  *   name: Notificações
- *   description: Avisos por e-mail/WhatsApp/Telegram sobre as reservas (criados automaticamente pelo banco) - Paulo
+ *   description: Avisos por e-mail sobre as reservas (criados automaticamente pelo banco) 
  *
  * components:
  *   schemas:
@@ -101,7 +91,7 @@ function validar(dados, parcial) {
  *           example: 14
  *         channel:
  *           type: string
- *           enum: [EMAIL, WHATSAPP, TELEGRAM]
+ *           enum: [EMAIL]
  *           example: EMAIL
  *         subject:
  *           type: string
@@ -136,9 +126,9 @@ function validar(dados, parcial) {
  *           example: 14
  *         channel:
  *           type: string
- *           enum: [EMAIL, WHATSAPP, TELEGRAM]
+ *           enum: [EMAIL]
  *           description: Se não for enviado, fica EMAIL
- *           example: WHATSAPP
+ *           example: EMAIL
  *         subject:
  *           type: string
  *           example: Lembrete da sua reserva
@@ -150,7 +140,7 @@ function validar(dados, parcial) {
  *       properties:
  *         channel:
  *           type: string
- *           enum: [EMAIL, WHATSAPP, TELEGRAM]
+ *           enum: [EMAIL]
  *           example: EMAIL
  *         subject:
  *           type: string
@@ -192,7 +182,7 @@ router.get("/", async function (req, res) {
  * /notificacoes/pendentes:
  *   get:
  *     summary: Fila de notificações que ainda não foram enviadas
- *     description: É o que o serviço de e-mail/WhatsApp lê para saber o que precisa enviar.
+ *     description: É o que o serviço de e-mail lê para saber o que precisa enviar.
  *     tags: [Notificações]
  *     responses:
  *       200:
@@ -531,7 +521,7 @@ router.post("/", async function (req, res) {
  * /notificacoes/{id}/enviada:
  *   put:
  *     summary: Marca uma notificação como enviada
- *     description: Chamado pelo serviço de e-mail/WhatsApp depois de enviar. Grava a data/hora do envio.
+ *     description: Chamado pelo serviço de e-mail depois de enviar. Grava a data/hora do envio.
  *     tags: [Notificações]
  *     parameters:
  *       - in: path

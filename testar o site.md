@@ -78,9 +78,9 @@ dica: marca a reserva pra hoje, pq a entrada so é liberada **30 min antes do ho
 **4. recepçao le o qr**
 
 - entra como **funcionario ou adm** -> **Check-in**
-- tem 3 jeitos de ler:
+- tem 2 jeitos de ler:
   - **camera:** clica em **"Ler com a câmera"**, o navegador pede permissao (clica em permitir), mostra o qr do celular na frente da webcam e ele ja busca sozinho
-  - **leitor usb:** clica no campo e le, ele digita o codigo e da enter sozinho
+
   - **digitando:** cola o codigo que aparece embaixo do qr e clica em buscar
 - aparece o cartao do cliente -> **"Registrar entrada"**
 - quando ele for embora -> **"Registrar saída"**
@@ -143,7 +143,7 @@ o banco cria uma notificaçao sozinho quando a reserva é criada, aprovada, recu
 
 obs: o **.env.email nao vai pro git** (ta no .gitignore) pq tem senha. cada um cria o seu
 obs 2: os usuarios de exemplo do banco tem e-mail inventado, entao pra testar de verdade cria uma conta com o seu e-mail
-obs 3: whatsapp/telegram ficam so na fila, nao tem integraçao (precisaria de conta paga/bot)
+
 
 ---
 

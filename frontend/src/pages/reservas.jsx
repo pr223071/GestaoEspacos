@@ -43,7 +43,7 @@ const status = {
 function Reservas() {
   const { spaceId } = useParams();
   const navigate = useNavigate();
-  // paulo: quando a pessoa clica num horario livre no calendario, ele abre essa tela com
+  //  quando a pessoa clica num horario livre no calendario, ele abre essa tela com
   // ?data=2026-12-07&inicio=09:00&fim=10:00 no endereço, ai o formulario ja vem preenchido
   const [params] = useSearchParams();
   // Dados carregados da API e valores preenchidos pelo usuario.
@@ -53,7 +53,7 @@ function Reservas() {
   const [data, setData] = useState(params.get("data") || dataDeHoje());
   const [inicio, setInicio] = useState(params.get("inicio") || "09:00");
   const [fim, setFim] = useState(params.get("fim") || "10:00");
-  // paulo: equipamentos que essa sala tem (vem do back) e quantos de cada a pessoa quer
+  // equipamentos que essa sala tem (vem do back) e quantos de cada a pessoa quer
   // escolhidos fica tipo { 3: 1, 5: 2 } -> id do equipamento: quantidade (0 ou vazio = nao quer)
   const [equipamentosSala, setEquipamentosSala] = useState([]);
   const [escolhidos, setEscolhidos] = useState({});
@@ -137,7 +137,7 @@ function Reservas() {
 
   useEffect(() => {
     if (!spaceId) {
-      // paulo: chamo dentro de uma funçao async pro lint parar de reclamar de setState direto no useEffect
+      //  chamo dentro de uma funçao async pro lint parar de reclamar de setState direto no useEffect
       (async () => {
         await carregarMinhasReservas();
       })();
@@ -163,7 +163,6 @@ function Reservas() {
         );
         if (disponibilidadeResponse.ok && ativo)
           setDisponibilidade(await disponibilidadeResponse.json());
-        // paulo: busca os equipamentos dessa sala pra pessoa escolher junto com a reserva
         // se der erro aqui nao trava a tela, so nao mostra a parte de equipamentos
         const equipamentosResponse = await fetch(
           `${API_URL}/reservas-equipamentos/equipamentos/espaco/${spaceId}`,
@@ -193,7 +192,7 @@ function Reservas() {
       return setErro("Informe uma quantidade válida de pessoas.");
     const start_datetime = `${data}T${inicio}:00-03:00`;
     const end_datetime = `${data}T${fim}:00-03:00`;
-    // paulo: transforma o { 3: 1, 5: 2 } na lista que o back espera
+    //  transforma o { 3: 1, 5: 2 } na lista que o back espera
     // [{ equipment_id: 3, quantity: 1 }, ...] e tira os que ficaram com 0
     const equipamentos = Object.entries(escolhidos)
       .filter(([, qtd]) => Number(qtd) > 0)
@@ -210,7 +209,7 @@ function Reservas() {
           end_datetime,
           attendees: Number(pessoas),
           notes: observacoes.trim() || null,
-          // paulo: vai junto na mesma chamada, o back grava a reserva e os equipamentos de uma vez
+          //  vai junto na mesma chamada, o back grava a reserva e os equipamentos de uma vez
           equipamentos,
         }),
       });
@@ -227,7 +226,7 @@ function Reservas() {
         `Solicitação de reserva #${dados.id} enviada! Status: ${status[dados.status] || dados.status || "Pendente"}.`,
       );
       setObservacoes("");
-      setEscolhidos({}); // paulo: limpa os equipamentos escolhidos pra proxima reserva
+      setEscolhidos({}); //  limpa os equipamentos escolhidos pra proxima reserva
       await carregarMinhasReservas();
     } catch (e2) {
       setErro(e2.message);
@@ -274,7 +273,7 @@ function Reservas() {
               ) : (
                 <p>Não há horários cadastrados para este espaço.</p>
               )}
-              {/* paulo: atalho pro calendario ja com essa sala escolhida, pra ver o que ta ocupado */}
+              {/*  atalho pro calendario ja com essa sala escolhida, pra ver o que ta ocupado */}
               <Link className="reservas-ver-calendario" to={`/calendario?espaco=${spaceId}`}>
                 <CalendarDays size={14} /> Ver horários livres e ocupados no calendário
               </Link>
@@ -324,7 +323,7 @@ function Reservas() {
                   onChange={(e) => setPessoas(e.target.value)}
                 />
               </label>
-              {/* paulo: equipamentos da sala, so aparece se a sala tiver algum cadastrado
+              {/*  equipamentos da sala, so aparece se a sala tiver algum cadastrado
                   cada um tem um campo de quantidade que vai de 0 ate o que tem no estoque */}
               {equipamentosSala.length > 0 && (
                 <fieldset className="reserva-largo reserva-equipamentos">
@@ -417,7 +416,7 @@ function Reservas() {
                   })}
                 </p>
                 {r.notes && <p>{r.notes}</p>}
-                {/* paulo: mostra os equipamentos que a pessoa pediu junto (o back ja manda na lista) */}
+                {/*  mostra os equipamentos que a pessoa pediu junto (o back ja manda na lista) */}
                 {r.equipamentos?.length > 0 && (
                   <p className="reserva-equip-lista">
                     <Package size={13} />{" "}

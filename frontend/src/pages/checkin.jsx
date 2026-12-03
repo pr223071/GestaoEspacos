@@ -1,12 +1,10 @@
-// =====================================================================
-// TELA DE CHECK-IN (parte do funcionario / recepçao)
-// como funciona:
+
 //   1. o cliente tem a reserva aprovada e abre o qr code dele no celular
-//   2. a recepçao le esse qr (pela camera, por leitor usb ou digitando o codigo)
+//   2. a recepçao le esse qr (pela camera ou digitando o codigo)
 //   3. a tela acha a reserva e mostra o botao "registrar entrada"
 //   4. quando o cliente vai embora, clica em "registrar saida"
 // embaixo tem a lista de todas as reservas aprovadas do dia, pra recepçao acompanhar
-// =====================================================================
+
 
 // useCallback guarda a funçao pra ela nao ser recriada toda hora (o useEffect precisa disso)
 import { useCallback, useEffect, useState } from 'react';
@@ -67,7 +65,7 @@ function Checkin() {
   const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
 
   // ----- parte de cima (validar o qr) -----
-  // codigo que digitou (o leitor de qr code usb tambem "digita" e da enter sozinho)
+  // codigo que digitou (ou colou) no campo
   const [codigo, setCodigo] = useState('');
   const [encontrado, setEncontrado] = useState(null); // o check-in que achou pelo codigo
   const [buscando, setBuscando] = useState(false); // mostra "buscando..." no botao
@@ -174,7 +172,7 @@ function Checkin() {
     }
   }, [sair]);
 
-  // quando aperta buscar ou o leitor usb da enter
+  // quando aperta buscar ou da enter no campo
   function buscarCodigo(e) {
     e.preventDefault();
     buscar(codigo);
@@ -282,7 +280,7 @@ function Checkin() {
       <section className="gestao-cartao">
         <h2>Validar QR Code</h2>
 
-        {/* o form é pra o enter funcionar (o leitor usb da enter sozinho no final) */}
+        {/* o form é pra o enter funcionar (digita o codigo e aperta enter) */}
         <form className="checkin-busca" onSubmit={buscarCodigo}>
           <div className="gestao-busca">
             <QrCode size={16} />
@@ -304,7 +302,7 @@ function Checkin() {
             <Camera size={16} /> Ler com a câmera
           </button>
         </form>
-        <small className="gestao-aviso">Mostre o QR Code na câmera, use um leitor USB (clique no campo e leia) ou digite o código.</small>
+        <small className="gestao-aviso">Mostre o QR Code na câmera ou digite o código que aparece embaixo dele.</small>
         {/* janela da camera, so aparece quando clica no botao */}
         {cameraAberta && <LeitorQrCamera onLer={lerDaCamera} onFechar={fecharCamera} />}
 

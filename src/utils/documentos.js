@@ -1,5 +1,5 @@
 // =====================================================================
-// validacao de cpf e cnpj pelos digitos verificadores (recebem so numeros) - paulo
+// validacao de cpf e cnpj pelos digitos verificadores (recebem so numeros) 
 //
 // os 2 ultimos numeros de um cpf/cnpj nao sao aleatorios: eles sao calculados
 // a partir dos outros numeros. se alguem digitar um numero errado, a conta nao
@@ -48,7 +48,7 @@ function soNumeros(valor) {
 function problemaCpf(cpf) {
     if (typeof cpf !== "string" || cpf.length === 0) return "informe o CPF";
     if (cpf.length !== 11) return `CPF inválido: deve ter 11 números`;
-    // paulo: antes aceitava qualquer sequencia de 11 numeros (111.111.111-11 passava)
+    //  antes aceitava qualquer sequencia de 11 numeros (111.111.111-11 passava)
     // agora confere os digitos verificadores com a cpfValido ali de cima
     if (!cpfValido(cpf)) return "CPF inválido: confira os números (os dígitos verificadores não batem)";
     return null;

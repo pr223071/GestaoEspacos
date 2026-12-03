@@ -1,6 +1,3 @@
-// =====================================================================
-// rotas de empresas - paulo
-//
 // cadastro das empresas (pessoa juridica) que pedem reservas
 // os dados ficam na tabela "companies" do postgresql (schema sgec)
 //
@@ -16,13 +13,13 @@
 // respostas usadas:
 //   200 = deu certo | 201 = criado | 400 = dado errado enviado pelo usuario
 //   404 = nao encontrado | 409 = conflito (ex.: cnpj repetido) | 500 = erro no servidor
-// =====================================================================
+
 
 const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
 const { cpfValido, cnpjValido } = require("../utils/documentos");  // validacao de cpf e cnpj
-const { FUSO, dataValida } = require("../utils/datas");             // paulo: fuso e validacao de data (AAAA-MM-DD)
+const { FUSO, dataValida } = require("../utils/datas");             //  fuso e validacao de data (AAAA-MM-DD)
 
 // o router agrupa as rotas deste arquivo; no index.js ele e ligado ao caminho "/empresas"
 const router = express.Router();
@@ -41,7 +38,7 @@ const somenteNumeros = valor => (valor === undefined || valor === null) ? valor 
  * @swagger
  * tags:
  *   name: Empresas
- *   description: Cadastro de empresas - Paulo
+ *   description: Cadastro de empresas 
  *
  * components:
  *   schemas:

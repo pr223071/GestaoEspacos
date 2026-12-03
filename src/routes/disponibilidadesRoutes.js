@@ -1,13 +1,9 @@
-// =====================================================================
-// rotas de disponibilidades (matriz de disponibilidade) - paulo
-//
+
 // define em quais dias da semana e horarios cada espaco pode ser reservado
 // ex.: "sala ipe, segunda-feira, das 08:00 as 18:00, liberada para o publico externo"
 // os dados ficam na tabela "space_availability" do postgresql (schema sgec)
-//
 // uma reserva so e aceita se cair dentro de uma dessas janelas
 // (quem confere isso e o proprio banco, na hora de gravar a reserva)
-//
 // rotas:
 //   get    /disponibilidades                          -> lista todas
 //   get    /disponibilidades/nome/:nome               -> horarios dos espacos com esse nome
@@ -17,12 +13,12 @@
 //   post   /disponibilidades                          -> cadastra uma janela de horario
 //   put    /disponibilidades/:id                      -> atualiza (so os campos enviados)
 //   delete /disponibilidades/:id                      -> remove
-// =====================================================================
+
 
 const express = require("express");
 const { pool } = require("../config/db");                          // conexao com o banco
 const { responderErro, semAcento } = require("../utils/banco");    // tratamento de erros do banco e busca sem acento
-// paulo: validaçao de data e de id agora vem dos utils
+//  validaçao de data e de id agora vem dos utils
 const { dataValida } = require("../utils/datas");
 const { idValido } = require("../utils/validacoes");
 
@@ -72,7 +68,7 @@ function validar(dados) {
 //   23503 = chave estrangeira -> o space_id nao existe na tabela spaces -> 400
 //   23p01 = restricao exclude  -> horario encavalado com outro do mesmo espaco -> 409 (conflito)
 // os outros erros vao para o tratamento geral (respondererro)
-// paulo: agora so passa as mensagens pro responderErro do utils (antes era uma funcao com os if aqui)
+//  agora so passa as mensagens pro responderErro do utils (antes era uma funcao com os if aqui)
 const ERROS_DISPONIBILIDADE = {
     "23503": "O espaço informado não existe",
     "23P01": "Esse horário se sobrepõe a outro horário do mesmo espaço nesse dia"
@@ -83,7 +79,7 @@ const ERROS_DISPONIBILIDADE = {
  * @swagger
  * tags:
  *   name: Disponibilidades
- *   description: Horários da semana em que cada espaço pode ser reservado -  Paulo - enzo
+ *   description: Horários da semana em que cada espaço pode ser reservado - 
  *
  *
  * components:

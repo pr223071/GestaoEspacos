@@ -302,7 +302,7 @@
   color: var(--texto-suave);
 }
 
-/* ===== EQUIPAMENTOS NA RESERVA (paulo) ===== */
+/* ===== EQUIPAMENTOS NA RESERVA ===== */
 /* caixinha com os equipamentos da sala dentro do formulario de reserva */
 .reserva-equipamentos {
   display: grid;

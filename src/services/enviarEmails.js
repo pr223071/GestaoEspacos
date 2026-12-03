@@ -1,5 +1,5 @@
 // =====================================================================
-// ENVIO DE E-MAIL DAS NOTIFICAÇÕES - paulo
+// ENVIO DE E-MAIL DAS NOTIFICAÇÕES 
 //
 // como funciona:
 //   o banco ja cria uma notificaçao sozinho (trigger) quando a reserva é criada,
@@ -17,8 +17,6 @@
 //   - SEM ele (modo teste) -> salva o e-mail como arquivo .eml na pasta "emails-teste"
 //     da pra abrir esse arquivo no outlook/thunderbird/navegador e ver o e-mail igualzinho, com o qr
 //     serve pra apresentar sem precisar de senha de e-mail nenhuma
-//
-// whatsapp e telegram ficam na fila (nao tem integraçao, precisaria de conta paga/bot)
 // =====================================================================
 
 const fs = require("fs");

@@ -1,5 +1,5 @@
 // =====================================================================
-// conversoes de data e hora usadas nas rotas - paulo
+// conversoes de data e hora usadas nas rotas 
 //
 // antes cada arquivo de rota tinha o seu "const FUSO", a sua funcao "local" com o to_char
 // e a sua regex de data. ficou tudo aqui pra nao repetir, igual o front faz com o utils/mascaras

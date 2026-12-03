@@ -24,8 +24,8 @@ export function mascaraTelefone(valor) {
   if (resto.length <= corte) return `(${ddd}) ${resto}`;
   return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`;
 }
-
 // paulo: mascara do cnpj pro cadastro de empresa: "11222333000181" -> "11.222.333/0001-81"
+
 export function mascaraCnpj(valor) {
   const n = soNumeros(valor).slice(0, 14);
   return n

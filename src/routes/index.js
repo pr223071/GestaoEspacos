@@ -35,7 +35,7 @@ const swaggerSpec = swaggerJsdoc({
     path.resolve(__dirname, "./historicoRoutes.js"),
     path.resolve(__dirname, "./reservasEquipamentosRoutes.js"),
     path.resolve(__dirname, "./relatoriosRoutes.js"),
-    path.resolve(__dirname, "./cadastroEmpresaRoutes.js"), // paulo: cadastro publico de empresa
+    path.resolve(__dirname, "./cadastroEmpresaRoutes.js"), //  cadastro publico de empresa
   ],
 });
 
@@ -64,7 +64,7 @@ router.post("/clients", (req, res, next) => {
   clientsRoutes(req, res, next);
 });
 
-// paulo: cadastro publico de empresa (pessoa juridica): cria a empresa e a conta do responsavel
+//  cadastro publico de empresa (pessoa juridica): cria a empresa e a conta do responsavel
 // fica antes do verificarToken pq quem ta se cadastrando ainda nao tem login
 router.use("/cadastro-empresa", require("./cadastroEmpresaRoutes"));
 
@@ -101,9 +101,9 @@ router.use("/checkins", exigirRole("ADMIN", "RECEPTION"));
 
 // liberadas para qualquer perfil logado
 router.use("/reservas", require("./reservasRoutes"));
-// paulo: cliente so ve as notificaçoes dele, o resto é da recepçao/adm (regra no auth.js)
+//  cliente so ve as notificaçoes dele, o resto é da recepçao/adm (regra no auth.js)
 router.use("/notificacoes", soAsMinhasNotificacoes, require("./notificacoesRoutes"));
-// paulo: cliente so mexe nos equipamentos da reserva dele (regra no auth.js)
+//  cliente so mexe nos equipamentos da reserva dele (regra no auth.js)
 router.use("/reservas-equipamentos", clienteSoNaPropriaReserva, require("./reservasEquipamentosRoutes"));
 router.use("/historico", require("./historicoRoutes"));
 router.use("/checkins", require("./checkinsRoutes"));

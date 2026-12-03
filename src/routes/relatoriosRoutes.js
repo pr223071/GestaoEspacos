@@ -7,7 +7,7 @@
 const express = require("express");
 const { pool } = require("../config/db");
 const { responderErro } = require("../utils/banco");
-// paulo: o fuso e a validaçao de data agora vem do utils/datas
+//  o fuso e a validaçao de data agora vem do utils/datas
 const { FUSO, dataValida } = require("../utils/datas");
 
 const router = express.Router();

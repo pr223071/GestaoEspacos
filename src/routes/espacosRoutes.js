@@ -1,7 +1,7 @@
 const express = require("express"); // importa o express
 const { pool } = require("../config/db"); // cria uma intancia pra usar as funções do banco
 const { responderErro } = require("../utils/banco");
-// paulo: conversao do id da url agora vem do utils (antes cada rota fazia Number + isInteger)
+//  conversao do id da url agora vem do utils (antes cada rota fazia Number + isInteger)
 const { lerId } = require("../utils/validacoes");
 
 // cria uma instância do roteador do Express

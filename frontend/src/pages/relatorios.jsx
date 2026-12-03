@@ -86,7 +86,7 @@ function Relatorios() {
 
   useEffect(() => {
     const { inicio, fim } = periodoPadrao();
-    // paulo: chamo dentro de uma funçao async pro lint parar de reclamar de setState direto no useEffect
+    //  chamo dentro de uma funçao async pro lint parar de reclamar de setState direto no useEffect
     (async () => {
       await buscar(inicio, fim);
     })();

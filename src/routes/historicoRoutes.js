@@ -14,7 +14,7 @@
 const express = require("express");
 const { pool } = require("../config/db");                         
 const { responderErro, semAcento } = require("../utils/banco");
-// paulo: fuso, formato das datas e conversao de id agora vem dos utils (antes tava aqui dentro)
+//  fuso, formato das datas e conversao de id agora vem dos utils (antes tava aqui dentro)
 const { FUSO, dataLocal, dataValida } = require("../utils/datas");
 const { lerId } = require("../utils/validacoes");
 

@@ -1,5 +1,4 @@
-// =====================================================================
-// TELA DE NOTIFICAÇÕES - paulo
+
 // mostra os avisos que o sistema mandou pra pessoa sobre as reservas dela
 // quem cria esses avisos é o proprio banco (trigger): quando a reserva é
 // criada, aprovada, recusada ou cancelada ele grava uma notificaçao sozinho
@@ -9,7 +8,7 @@
 //   - aba "Minhas": as notificaçoes de quem ta logado (GET /notificacoes/minhas)
 //   - aba "Todas do sistema": so pra recepçao e adm, ve a de todo mundo (GET /notificacoes)
 //   em cada uma mostra se ja foi enviada por e-mail ou se ta na fila
-// =====================================================================
+
 
 import { useEffect, useState } from 'react';
 // icones de cada tipo de aviso

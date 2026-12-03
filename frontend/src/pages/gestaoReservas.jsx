@@ -1,9 +1,8 @@
-// =====================================================================
+
 // TELA DE GESTAO DE RESERVAS (parte do funcionario)
 // aqui o funcionario (RECEPTION) ou o adm ve todas as reservas dos clientes
 // e consegue aprovar, recusar (com motivo) ou cancelar
 // quando aprova, o proprio banco ja cria o qr code do check-in sozinho (tem um trigger la)
-// =====================================================================
 
 // useState guarda as coisas da tela, useEffect roda quando a tela abre
 // Fragment é tipo uma "div invisivel", serve pra devolver 2 linhas da tabela juntas
